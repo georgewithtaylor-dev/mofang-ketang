@@ -47,7 +47,6 @@
     detailPanel: document.getElementById('detailPanel'),
     caseBadge: document.getElementById('caseBadge'),
     caseHeading: document.getElementById('caseHeading'),
-    mnemonicPill: document.getElementById('mnemonicPill'),
     stepBlocks: document.getElementById('stepBlocks'),
     stepCounter: document.getElementById('stepCounter'),
     cubeCanvas: document.getElementById('cubeCanvas'),
@@ -332,9 +331,6 @@
       var grp = groups[g];
       var borderCol = grp.color || '#CBD5E1';
       html += '<div class="block-group" style="border-color:' + borderCol + '66">';
-      if (grp.label) {
-        html += '<div class="group-caption">' + grp.label + '</div>';
-      }
       html += '<div class="group-moves">';
       for (var k = 0; k < grp.count && idx < list.length; k++) {
         var mv = list[idx];
@@ -488,7 +484,6 @@
 
     dom.caseBadge.textContent = '情况 ' + (caseIdx + 1) + ' / ' + lesson.cases.length;
     dom.caseHeading.textContent = c.title;
-    dom.mnemonicPill.textContent = c.mnemonic;
     dom.doneToast.hidden = true;
 
     renderOverviewStrip();

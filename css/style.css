@@ -509,16 +509,6 @@ body {
   color: var(--ink);
 }
 
-.mnemonic-pill {
-  font-size: 12.5px;
-  font-weight: 800;
-  color: #B45309;
-  background: #FEF3C7;
-  border: 1.5px solid #FCD34D;
-  padding: 3px 10px;
-  border-radius: 999px;
-}
-
 /* 大号双行公式积木条 */
 .formula-box {
   background: #F8FAFC;
@@ -558,20 +548,11 @@ body {
 
 .block-group {
   display: inline-flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: center;
   padding: 4px 5px;
   border-radius: 11px;
   background: #FFFFFF;
   border: 1.5px solid #CBD5E1;
-}
-
-.group-caption {
-  font-size: 10px;
-  font-weight: 800;
-  color: #64748B;
-  text-align: center;
-  line-height: 1;
 }
 
 .group-moves { display: inline-flex; gap: 4px; flex-wrap: wrap; }
