@@ -197,6 +197,24 @@ assert(JSON.stringify(labelsOf(6, 's6-none')) === JSON.stringify(['将双眼转�
 // 第7步 还原：情况3
 assert(JSON.stringify(labelsOf(7, 's7-none')) === JSON.stringify(['将同色面转到后面，跳转情况1', '将同色面转到后面，跳转情况2']), '第7步情况3按钮须拆为两个且文案准确');
 
+console.log('\n=== 3.5 转动符号与顺逆提示校验 ===');
+const baseFaces = ['R', 'L', 'U', 'D', 'F', 'B'];
+for (const face of baseFaces) {
+  const cw = Engine.MOVE_INFO[face];
+  const ccw = Engine.MOVE_INFO[face + "'"];
+  const dbl = Engine.MOVE_INFO[face + '2'];
+  assert(cw && cw.arrow === '↻' && cw.label.endsWith('↻') && cw.tip === '顺', `${face} 须为 ↻ / 顺`);
+  assert(ccw && ccw.arrow === '↺' && ccw.label.endsWith('↺') && ccw.tip === '逆', `${face}' 须为 ↺ / 逆`);
+  assert(dbl && dbl.arrow === '↻²' && dbl.tip === '顺两下', `${face}2 须为 ↻² / 顺两下`);
+  for (const [k, item] of [[face, cw], [face + "'", ccw], [face + '2', dbl]]) {
+    assert(!/[↑↓←→⇅⇄]/.test(item.arrow) && !/[↑↓←→⇅⇄]/.test(item.label), `${k} 不得含上下左右箭头`);
+  }
+}
+for (const [k, item] of Object.entries(Engine.MOVE_INFO)) {
+  assert(!/[↑↓←→⇅⇄]/.test(item.arrow) && !/[↑↓←→⇅⇄]/.test(item.label), `MOVE_INFO[${k}] 不得含上下左右箭头`);
+  assert(!/[勾翻回]/.test(item.tip), `MOVE_INFO[${k}].tip 不得含 勾/翻/回`);
+}
+
 console.log('\n=== 4. 全站体量统计 ===');
 const root = path.resolve(__dirname, '..');
 const siteFiles = [

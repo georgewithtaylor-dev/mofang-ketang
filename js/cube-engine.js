@@ -38,33 +38,33 @@
     z: ['z', null, -1]
   };
 
-  // 面向小学生的通俗短标签、箭头符号和配色
+  // 面向小学生的通俗短标签、顺逆时针符号和配色
   var MOVE_INFO = {
-    R:  { label: '右↑', arrow: '↑', tip: '上', color: '#EF4444', face: '右' },
-    "R'": { label: '右↓', arrow: '↓', tip: '下', color: '#DC2626', face: '右' },
-    R2: { label: '右×2', arrow: '⇅', tip: '右两下', color: '#B91C1C', face: '右' },
-    L:  { label: '左↓', arrow: '↓', tip: '左', color: '#F97316', face: '左' },
-    "L'": { label: '左↑', arrow: '↑', tip: '左', color: '#EA580C', face: '左' },
-    L2: { label: '左×2', arrow: '⇅', tip: '左两下', color: '#C2410C', face: '左' },
-    U:  { label: '顶←', arrow: '←', tip: '勾', color: '#EAB308', face: '顶' },
-    "U'": { label: '顶→', arrow: '→', tip: '回', color: '#CA8A04', face: '顶' },
-    U2: { label: '顶×2', arrow: '⇄', tip: '勾勾', color: '#A16207', face: '顶' },
-    D:  { label: '底→', arrow: '→', tip: '底右', color: '#64748B', face: '底' },
-    "D'": { label: '底←', arrow: '←', tip: '底左', color: '#475569', face: '底' },
-    D2: { label: '底×2', arrow: '⇄', tip: '底两下', color: '#334155', face: '底' },
-    F:  { label: '前↻', arrow: '↻', tip: '前', color: '#2563EB', face: '前' },
-    "F'": { label: '前↺', arrow: '↺', tip: '前回', color: '#1D4ED8', face: '前' },
-    F2: { label: '前×2', arrow: '↻²', tip: '前翻', color: '#1E40AF', face: '前' },
-    B:  { label: '后↺', arrow: '↺', tip: '后', color: '#16A34A', face: '后' },
-    "B'": { label: '后↻', arrow: '↻', tip: '后回', color: '#15803D', face: '后' },
-    B2: { label: '后×2', arrow: '↺²', tip: '后后', color: '#166534', face: '后' },
-    y:  { label: '整转←', arrow: '⟲', tip: '换右面', color: '#8B5CF6', face: '整体' },
-    "y'": { label: '整转→', arrow: '⟳', tip: '换左面', color: '#7C3AED', face: '整体' },
-    y2: { label: '整转半圈', arrow: '↻', tip: '转半圈', color: '#6D28D9', face: '整体' },
-    x:  { label: '整翻↑', arrow: '↑', tip: '整翻', color: '#8B5CF6', face: '整体' },
-    "x'": { label: '整翻↓', arrow: '↓', tip: '整翻', color: '#7C3AED', face: '整体' },
-    z:  { label: '整转↻', arrow: '↻', tip: '整转', color: '#8B5CF6', face: '整体' },
-    "z'": { label: '整转↺', arrow: '↺', tip: '整转', color: '#7C3AED', face: '整体' }
+    R:  { label: '右↻', arrow: '↻', tip: '顺', color: '#EF4444', face: '右' },
+    "R'": { label: '右↺', arrow: '↺', tip: '逆', color: '#DC2626', face: '右' },
+    R2: { label: '右×2', arrow: '↻²', tip: '顺两下', color: '#B91C1C', face: '右' },
+    L:  { label: '左↻', arrow: '↻', tip: '顺', color: '#F97316', face: '左' },
+    "L'": { label: '左↺', arrow: '↺', tip: '逆', color: '#EA580C', face: '左' },
+    L2: { label: '左×2', arrow: '↻²', tip: '顺两下', color: '#C2410C', face: '左' },
+    U:  { label: '顶↻', arrow: '↻', tip: '顺', color: '#EAB308', face: '顶' },
+    "U'": { label: '顶↺', arrow: '↺', tip: '逆', color: '#CA8A04', face: '顶' },
+    U2: { label: '顶×2', arrow: '↻²', tip: '顺两下', color: '#A16207', face: '顶' },
+    D:  { label: '底↻', arrow: '↻', tip: '顺', color: '#64748B', face: '底' },
+    "D'": { label: '底↺', arrow: '↺', tip: '逆', color: '#475569', face: '底' },
+    D2: { label: '底×2', arrow: '↻²', tip: '顺两下', color: '#334155', face: '底' },
+    F:  { label: '前↻', arrow: '↻', tip: '顺', color: '#2563EB', face: '前' },
+    "F'": { label: '前↺', arrow: '↺', tip: '逆', color: '#1D4ED8', face: '前' },
+    F2: { label: '前×2', arrow: '↻²', tip: '顺两下', color: '#1E40AF', face: '前' },
+    B:  { label: '后↻', arrow: '↻', tip: '顺', color: '#16A34A', face: '后' },
+    "B'": { label: '后↺', arrow: '↺', tip: '逆', color: '#15803D', face: '后' },
+    B2: { label: '后×2', arrow: '↻²', tip: '顺两下', color: '#166534', face: '后' },
+    y:  { label: '整转↻', arrow: '↻', tip: '顺', color: '#8B5CF6', face: '整体' },
+    "y'": { label: '整转↺', arrow: '↺', tip: '逆', color: '#7C3AED', face: '整体' },
+    y2: { label: '整转×2', arrow: '↻²', tip: '顺两下', color: '#6D28D9', face: '整体' },
+    x:  { label: '整转↻', arrow: '↻', tip: '顺', color: '#8B5CF6', face: '整体' },
+    "x'": { label: '整转↺', arrow: '↺', tip: '逆', color: '#7C3AED', face: '整体' },
+    z:  { label: '整转↻', arrow: '↻', tip: '顺', color: '#8B5CF6', face: '整体' },
+    "z'": { label: '整转↺', arrow: '↺', tip: '逆', color: '#7C3AED', face: '整体' }
   };
 
   function getKind(x, y, z) {
