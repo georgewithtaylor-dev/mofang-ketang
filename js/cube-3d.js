@@ -452,94 +452,6 @@
     ctx.restore();
   }
 
-  // 统一风格 3D 箭头绘制器（白粗外描边 + 彩色主体 + 白描边三角箭头 + 可选角标）
-  function drawArrowPolyline(ctx, pts, color, lineScale, badgeText) {
-    if (!pts || pts.length < 3) return;
-    var outerW = Math.max(5.5, 10.5 * lineScale);
-    var innerW = Math.max(3.2, 5.8 * lineScale);
-    var headLen = Math.max(9.5, 14.5 * lineScale);
-
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for (var j = 1; j < pts.length; j++) ctx.lineTo(pts[j].x, pts[j].y);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
-    ctx.lineWidth = outerW;
-    ctx.stroke();
-
-    ctx.strokeStyle = color || '#EF4444';
-    ctx.lineWidth = innerW;
-    ctx.stroke();
-
-    var tip = pts[pts.length - 1];
-    var prev = pts[Math.max(0, pts.length - 3)];
-    var ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
-    ctx.beginPath();
-    ctx.moveTo(tip.x + Math.cos(ang) * (3.5 * lineScale), tip.y + Math.sin(ang) * (3.5 * lineScale));
-    ctx.lineTo(tip.x - Math.cos(ang - 0.56) * headLen, tip.y - Math.sin(ang - 0.56) * headLen);
-    ctx.lineTo(tip.x - Math.cos(ang + 0.56) * headLen, tip.y - Math.sin(ang + 0.56) * headLen);
-    ctx.closePath();
-    ctx.fillStyle = color || '#EF4444';
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = Math.max(1.5, 2.4 * lineScale);
-    ctx.fill();
-    ctx.stroke();
-
-    if (badgeText) {
-      var mid = pts[Math.floor(pts.length * 0.48)];
-      var br = Math.max(9.5, 13 * lineScale);
-      ctx.beginPath();
-      ctx.arc(mid.x, mid.y, br, 0, Math.PI * 2);
-      ctx.fillStyle = color || '#EF4444';
-      ctx.fill();
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = Math.max(1.6, 2.2 * lineScale);
-      ctx.stroke();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 ' + Math.round(br * 0.88) + 'px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(badgeText, mid.x, mid.y + 0.5);
-    }
-    ctx.restore();
-  }
-
-  function sampleMoveArrowPts(move, project) {
-    var spec;
-    try { spec = Engine.getMoveSpec(move); } catch (e) { return null; }
-    var axis = spec.axis;
-    var dir = spec.dir;
-    var mag = spec.reps === 2 ? 1.2 : 0.92;
-    var base = spec.base;
-    var p0;
-
-    if (axis === 'x') {
-      var xPos = base === 'R' ? 1.55 : (base === 'L' ? -1.55 : 0);
-      p0 = dir < 0 ? [xPos, -0.45, 2.02] : [xPos, 1.38, 1.55];
-    } else if (axis === 'y') {
-      var yPos = base === 'U' ? 1.22 : (base === 'D' ? -1.22 : 0);
-      var rZ = base === 'y' ? 2.15 : 1.92;
-      p0 = dir < 0 ? [1.05, yPos, rZ] : [-1.05, yPos, rZ];
-    } else {
-      var zPos = base === 'F' ? 1.65 : (base === 'B' ? -1.65 : 0);
-      p0 = dir < 0 ? [-1.05, 1.35, zPos] : [1.05, 1.35, zPos];
-    }
-
-    var pts = [];
-    var segs = 22;
-    for (var i = 0; i <= segs; i++) {
-      var angle = dir * mag * (i / segs);
-      pts.push(project(rotAxis(p0, axis, angle)));
-    }
-    return {
-      pts: pts,
-      defaultColor: (Engine.MOVE_INFO[move] && Engine.MOVE_INFO[move].color) || '#EF4444',
-      defaultBadge: spec.reps === 2 ? '×2' : null
-    };
-  }
-
   // 核心无状态 3D 场景绘制函数（同时驱动主画布与离屏缩略图）
   function renderScene(ctx, width, height, opts) {
     var state = opts.state;
@@ -612,17 +524,6 @@
     // 背面/左侧外缘色条提示
     if (opts.peekSide) {
       drawPeekSideStrips(ctx, state, project, opts.peekSide, !!opts.goalAllEyes, lineScale);
-    }
-
-    // 3D 引导箭头（仅主 3D 动画当前转动步骤使用）
-    var arrows = opts.arrows || [];
-    for (var ai = 0; ai < arrows.length; ai++) {
-      var a = arrows[ai];
-      if (!a || a.type !== 'move') continue;
-      var mvData = sampleMoveArrowPts(a.move, project);
-      if (mvData) {
-        drawArrowPolyline(ctx, mvData.pts, a.color || mvData.defaultColor, lineScale * (a.scale || 1), a.badge || mvData.defaultBadge);
-      }
     }
 
     // 目标完成绿色对勾角标（仅缩略图用）
@@ -885,7 +786,6 @@
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
 
-    var arrows = this.guideMove ? [{ type: 'move', move: this.guideMove }] : [];
     var pulse = 0.5 + 0.5 * Math.sin(this._clock * 4.2);
 
     renderScene(ctx, this.width, this.height, {
@@ -903,8 +803,7 @@
       pulse: pulse,
       faceLabelMode: this.faceLabelMode,
       peekSide: this.peekSide,
-      activeTurn: this.activeTurn,
-      arrows: arrows
+      activeTurn: this.activeTurn
     });
 
     this._drawConfetti(ctx);
@@ -954,8 +853,7 @@
       peekSide: opts.peekSide || null,
       goalAllEyes: !!opts.goalAllEyes,
       bottomMirror: !!opts.bottomMirror,
-      goalBadge: !!opts.goalBadge,
-      arrows: opts.arrows || []
+      goalBadge: !!opts.goalBadge
     });
 
     var url = thumbCanvas.toDataURL('image/png');
