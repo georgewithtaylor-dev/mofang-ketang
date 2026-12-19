@@ -26,3 +26,4 @@
 - [x] 统一全部转动方向符号为 `↻`/`↺`/`↻²`，提示词一律改为 `顺`/`逆`/`顺两下`（修正 `B`/`B'` 方向一致），并更新 `index.html` 初始占位与校验断言
 - [x] 自动化校验：`node tests/verify.js` 805 条断言通过（0 失败），全站 8 文件 gzip 共 `33.08 KB`
 - [x] 本地预览服务 `http://127.0.0.1:8765/` 保持常驻运行
+- [x] 已通过 EdgeOne CLI 登录腾讯云中国站并开通免费版 Makers 工作区（`zone-3ysu6vs34qj6`），完成首次生产部署：项目名 `mofang-ketang`（Project ID：`makers-wqczymu1arux`），控制台 `https://console.cloud.tencent.com/edgeone/pages/project/makers-wqczymu1arux`；实测中国站默认域名（`mofang-ketang-l6d8jl8d.edgeone.run`）裸访问返回 `401`，需使用控制台生成的带 `eo_token` 预览链接访问（有效期 3 小时）；若需永久公网访问，需绑定自定义域名（大陆节点需 ICP 备案）或改部署至默认域名永久公开的免费托管平台
