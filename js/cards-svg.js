@@ -9,9 +9,9 @@
     var st = Lessons.getLessonGoalState(lesson);
     var view = lesson.thumbView || { yaw: 0.54, pitch: 0.46 };
     var url = Renderer3D.renderThumbDataURL({
-      cacheKey: 'goal-v3-' + lesson.id,
+      cacheKey: 'goal-v4-' + lesson.id,
       width: 240,
-      height: lesson.goalBottomMirror ? 260 : 196,
+      height: lesson.goalBottomMirror ? 256 : (lesson.peekSide ? 194 : 184),
       state: st,
       yaw: view.yaw,
       pitch: view.pitch,
@@ -31,10 +31,11 @@
     var st = Lessons.getCaseInitialState(caseObj);
     var view = caseObj.thumbView || lesson.thumbView || { yaw: 0.54, pitch: 0.46 };
     var heroKeys = Lessons.getCaseFocusKeys(lesson, caseObj);
+    var peek = caseObj.peekSide || lesson.peekSide || null;
     var url = Renderer3D.renderThumbDataURL({
-      cacheKey: 'case-v3-' + lesson.id + '-' + caseObj.id,
+      cacheKey: 'case-v4-' + lesson.id + '-' + caseObj.id,
       width: 240,
-      height: 196,
+      height: peek ? 194 : 184,
       state: st,
       yaw: view.yaw,
       pitch: view.pitch,
@@ -43,7 +44,7 @@
       heroKeys: heroKeys,
       heroColor: lesson.accent,
       faceLabelMode: 'ufr',
-      peekSide: caseObj.peekSide || lesson.peekSide || null,
+      peekSide: peek,
       arrows: []
     });
     return '<img class="cube-thumb card-thumb" src="' + url + '" alt="' + caseObj.title + '三维示意图" draggable="false" />';

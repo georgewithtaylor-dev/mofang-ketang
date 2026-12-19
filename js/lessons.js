@@ -113,6 +113,17 @@
       },
       cases: [
         {
+          id: 's2-front',
+          title: '白朝前',
+          mnemonic: '勾 · 上 · 回 · 下',
+          setup: inv("U R U' R'"),
+          moves: "U R U' R'",
+          groups: [{ label: '勾上回下', count: 4, color: '#2563EB' }],
+          cardType: 'iso',
+          cardTag: '4 步',
+          cardBadge: '白朝前'
+        },
+        {
           id: 's2-right',
           title: '白朝右',
           mnemonic: '上 · 勾 · 下 · 回',
@@ -124,15 +135,18 @@
           cardBadge: '白朝右'
         },
         {
-          id: 's2-front',
-          title: '白朝前',
-          mnemonic: '勾 · 上 · 回 · 下',
-          setup: inv("U R U' R'"),
-          moves: "U R U' R'",
-          groups: [{ label: '勾上回下', count: 4, color: '#2563EB' }],
+          id: 's2-stuck',
+          title: '卡在底下',
+          mnemonic: '上勾下回 × 2 遍',
+          setup: inv("R U R' U' R U R' U'"),
+          moves: "R U R' U' R U R' U'",
+          groups: [
+            { label: '第 1 遍顶出', count: 4, color: '#F59E0B' },
+            { label: '第 2 遍归位', count: 4, color: '#10B981' }
+          ],
           cardType: 'iso',
-          cardTag: '4 步',
-          cardBadge: '白朝前'
+          cardTag: '2 遍',
+          cardBadge: '卡底下'
         },
         {
           id: 's2-top',
@@ -148,20 +162,6 @@
           cardType: 'iso',
           cardTag: '3 遍',
           cardBadge: '白朝上'
-        },
-        {
-          id: 's2-stuck',
-          title: '卡在底下',
-          mnemonic: '上勾下回 × 2 遍',
-          setup: inv("R U R' U' R U R' U'"),
-          moves: "R U R' U' R U R' U'",
-          groups: [
-            { label: '第 1 遍顶出', count: 4, color: '#F59E0B' },
-            { label: '第 2 遍归位', count: 4, color: '#10B981' }
-          ],
-          cardType: 'iso',
-          cardTag: '2 遍',
-          cardBadge: '卡底下'
         }
       ]
     },
@@ -194,6 +194,22 @@
           cardBadge: '→ 右槽'
         },
         {
+          id: 's3-stuck',
+          title: '卡在中层',
+          mnemonic: '借往右公式顶出 + 顶×2',
+          setup: "U R U' R' U' F' U F U' R U' R' U' F' U F",
+          moves: "U R U' R' U' F' U F U2",
+          groups: [
+            { label: '顶出坏棱', count: 4, color: '#F59E0B' },
+            { label: '接回白角', count: 4, color: '#10B981' },
+            { label: '对齐', count: 1, color: '#EAB308' }
+          ],
+          cardType: 'iso',
+          cardTag: '过渡',
+          cardBadge: '反了/错位',
+          hintJumps: [{ targetId: 's3-right' }]
+        },
+        {
           id: 's3-left',
           title: '往左进槽',
           mnemonic: '远离左上回下 · 勾顶翻前',
@@ -207,22 +223,6 @@
           cardTag: '往左',
           cardBadge: '← 左槽',
           thumbView: { yaw: -0.45, pitch: 0.44 }
-        },
-        {
-          id: 's3-stuck',
-          title: '卡在中层',
-          mnemonic: '借往右公式顶出来',
-          setup: "U R U' R' U' F' U F U' R U' R' U' F' U F",
-          moves: "U R U' R' U' F' U F",
-          groups: [
-            { label: '顶出坏棱', count: 4, color: '#F59E0B' },
-            { label: '接回白角', count: 4, color: '#10B981' }
-          ],
-          cardType: 'iso',
-          cardTag: '顶出',
-          cardBadge: '反了/错位',
-          nextCaseId: 's3-right',
-          nextHint: '顶到顶层后，点「往右进槽」再放好'
         }
       ]
     },
@@ -244,21 +244,6 @@
       },
       cases: [
         {
-          id: 's4-line',
-          title: '一字横放',
-          mnemonic: '前 · 上勾下回 · 前回',
-          setup: inv("F R U R' U' F'"),
-          moves: "F R U R' U' F'",
-          groups: [
-            { label: '压前', count: 1, color: '#2563EB' },
-            { label: '上勾下回', count: 4, color: '#EAB308' },
-            { label: '回前', count: 1, color: '#1D4ED8' }
-          ],
-          cardType: 'top',
-          cardTag: '6 步',
-          cardBadge: '横着放'
-        },
-        {
           id: 's4-l',
           title: '小拐角左上',
           mnemonic: '前 · 两遍上勾下回 · 前回',
@@ -277,19 +262,33 @@
         {
           id: 's4-dot',
           title: '只有黄点',
-          mnemonic: '做一遍，先变出小拐角',
+          mnemonic: '做完变小拐角 + 顶×2 转左上',
           setup: inv("F R U R' U' F' U2 F R U R' U' R U R' U' F'"),
-          moves: "F R U R' U' F'",
+          moves: "F R U R' U' F' U2",
           groups: [
             { label: '压前', count: 1, color: '#2563EB' },
             { label: '上勾下回', count: 4, color: '#F59E0B' },
-            { label: '回前', count: 1, color: '#1D4ED8' }
+            { label: '回前+转顶', count: 2, color: '#1D4ED8' }
           ],
           cardType: 'top',
           cardTag: '过渡',
           cardBadge: '变拐角',
-          nextCaseId: 's4-l',
-          nextHint: '出现小拐角后，转到左上再做「小拐角左上」'
+          hintJumps: [{ targetId: 's4-l' }]
+        },
+        {
+          id: 's4-line',
+          title: '一字横放',
+          mnemonic: '前 · 上勾下回 · 前回',
+          setup: inv("F R U R' U' F'"),
+          moves: "F R U R' U' F'",
+          groups: [
+            { label: '压前', count: 1, color: '#2563EB' },
+            { label: '上勾下回', count: 4, color: '#EAB308' },
+            { label: '回前', count: 1, color: '#1D4ED8' }
+          ],
+          cardType: 'top',
+          cardTag: '6 步',
+          cardBadge: '横着放'
         }
       ]
     },
@@ -356,8 +355,10 @@
           cardBadge: '黄点朝左',
           showYellowDots: true,
           peekSide: 'yellow',
-          nextCaseId: 's5-sune',
-          nextHint: '变出小鱼啦！点「左小鱼」或「右小鱼」继续'
+          hintJumps: [
+            { targetId: 's5-sune' },
+            { targetId: 's5-antisune' }
+          ]
         },
         {
           id: 's5-two',
@@ -373,8 +374,10 @@
           cardBadge: '黄点朝前',
           showYellowDots: true,
           peekSide: 'yellow',
-          nextCaseId: 's5-sune',
-          nextHint: '变出小鱼啦！点「左小鱼」或「右小鱼」继续'
+          hintJumps: [
+            { targetId: 's5-sune' },
+            { targetId: 's5-antisune' }
+          ]
         }
       ]
     },
@@ -429,8 +432,9 @@
           cardBadge: '变双眼',
           showEyes: true,
           peekSide: 'eyes',
-          nextCaseId: 's6-back',
-          nextHint: '找到一对双眼啦！把它放到后面再点「双眼放后面」'
+          hintJumps: [
+            { prefix: '将双眼转到后面', targetId: 's6-back' }
+          ]
         }
       ]
     },
@@ -497,8 +501,10 @@
           cardBadge: '变一面',
           showCycle: 'none',
           peekSide: 'all',
-          nextCaseId: 's7-ua',
-          nextHint: '拼好一整面啦！放到后面，再选顺/逆时针换棱'
+          hintJumps: [
+            { prefix: '将同色面转到后面', targetId: 's7-ua' },
+            { prefix: '将同色面转到后面', targetId: 's7-ub' }
+          ]
         }
       ]
     }
@@ -614,6 +620,19 @@
     return out;
   }
 
+  // 按 targetId 在当前步骤中的真实顺序生成按钮文本，避免改序后编号写错
+  function getHintJumpLabel(lessonObj, jumpItem) {
+    var idx = -1;
+    for (var i = 0; i < lessonObj.cases.length; i++) {
+      if (lessonObj.cases[i].id === jumpItem.targetId) {
+        idx = i;
+        break;
+      }
+    }
+    var targetText = '跳转情况' + (idx >= 0 ? (idx + 1) : '?');
+    return jumpItem.prefix ? (jumpItem.prefix + '，' + targetText) : targetText;
+  }
+
   var api = {
     LETTER_RULES: LETTER_RULES,
     LETTER_GROUPS: LETTER_GROUPS,
@@ -621,7 +640,8 @@
     getLessonById: getLessonById,
     getCaseInitialState: getCaseInitialState,
     getLessonGoalState: getLessonGoalState,
-    getCaseFocusKeys: getCaseFocusKeys
+    getCaseFocusKeys: getCaseFocusKeys,
+    getHintJumpLabel: getHintJumpLabel
   };
 
   global.CubeApp = global.CubeApp || {};

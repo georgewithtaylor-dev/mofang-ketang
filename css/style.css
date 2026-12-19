@@ -307,7 +307,7 @@ body {
 /* ========== 第 1~8 步：横屏左单列+右3D，竖屏上单行+下3D ========== */
 .lesson-section {
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
+  grid-template-columns: 244px minmax(0, 1fr);
   gap: 14px;
   align-items: start;
   width: 100%;
@@ -349,15 +349,16 @@ body {
   gap: 9px;
 }
 
-/* 统一 3D 卡片样式（目标卡 + 情况卡） */
+/* 统一 3D 卡片样式（上名字 + 中间大魔方图 + 底部公式） */
 .goal-card,
 .case-card {
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 23px 7px 8px;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 7px 6px 7px;
   border-radius: 15px;
   border: 2.5px solid var(--border);
   background: #F8FAFC;
@@ -381,17 +382,25 @@ body {
   box-shadow: 0 6px 14px rgba(245, 158, 11, 0.24);
 }
 
+.card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 3px 5px;
+  line-height: 1.18;
+}
+
 .card-num-tag {
-  position: absolute;
-  top: 5px;
-  left: 6px;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
-  padding: 2px 7px;
+  padding: 1.5px 6px;
   border-radius: 999px;
   background: #E2E8F0;
   color: #334155;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .goal-num-tag {
   background: #16A34A;
@@ -403,21 +412,34 @@ body {
 }
 
 .card-tag {
-  position: absolute;
-  top: 5px;
-  right: 6px;
   font-size: 10px;
   font-weight: 800;
-  padding: 2px 6px;
+  padding: 1.5px 5.5px;
   border-radius: 999px;
   background: #E2E8F0;
   color: #475569;
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.card-tag.is-transition {
+  background: #FEF3C7;
+  color: #B45309;
+  border: 1px solid #FCD34D;
+}
+
+.card-media {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
 }
 
 .cube-thumb {
   width: 100%;
-  max-width: 146px;
+  max-width: 196px;
   height: auto;
   display: block;
   user-select: none;
@@ -441,7 +463,7 @@ body {
   background: #EFF6FF;
   border: 1px solid #BFDBFE;
   border-radius: 999px;
-  padding: 1px 7px;
+  padding: 1.5px 8px;
   max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
@@ -496,21 +518,6 @@ body {
   padding: 3px 10px;
   border-radius: 999px;
 }
-
-.case-switch-group { display: flex; gap: 6px; }
-.mini-switch-btn {
-  border: 2px solid var(--border);
-  background: #F8FAFC;
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 800;
-  padding: 4px 9px;
-  border-radius: 10px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.mini-switch-btn:hover { background: #E2E8F0; }
-.mini-switch-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* 大号双行公式积木条 */
 .formula-box {
@@ -794,19 +801,35 @@ body {
 }
 .speed-btn.active { background: #FFFFFF; color: var(--ink); box-shadow: 0 2px 6px rgba(30, 41, 59, 0.1); }
 
+.hint-jumps {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .hint-jump-btn {
-  width: 100%;
+  flex: 1 1 200px;
   border: 2px dashed #F59E0B;
   background: #FFFBEB;
   color: #B45309;
   font-size: 13.5px;
   font-weight: 800;
-  padding: 9px 12px;
+  padding: 10px 12px;
   border-radius: 14px;
   cursor: pointer;
   text-align: center;
+  line-height: 1.35;
 }
 .hint-jump-btn:hover { background: #FEF3C7; }
+
+.hint-emphasis {
+  font-weight: 900;
+  color: #C2410C;
+  background: #FEF08A;
+  padding: 1px 6px;
+  border-radius: 6px;
+  margin-right: 1px;
+}
 
 [hidden] { display: none !important; }
 
@@ -846,17 +869,19 @@ body {
 
   .goal-card,
   .case-card {
-    flex: 0 0 120px;
-    width: 120px;
+    flex: 0 0 134px;
+    width: 134px;
     scroll-snap-align: start;
-    padding: 22px 5px 7px;
+    padding: 6px 4px 6px;
+    gap: 3px;
   }
 
-  .cube-thumb { max-width: 108px; }
-  .goal-card .cube-thumb { max-width: 106px; }
-  .card-title { font-size: 12px; }
+  .card-top { gap: 2px 3px; }
+  .cube-thumb { max-width: 124px; }
+  .goal-card .cube-thumb { max-width: 122px; }
+  .card-title { font-size: 11.5px; }
   .card-formula-pill { font-size: 9.5px; padding: 1px 5px; }
-  .card-tag { display: none; }
+  .card-tag:not(.is-transition) { display: none; }
 
   .intro-grid { grid-template-columns: minmax(0, 1fr); }
   .rules-strip { grid-template-columns: minmax(0, 1fr); gap: 7px; }

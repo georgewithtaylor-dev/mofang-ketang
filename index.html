@@ -81,12 +81,8 @@
         <div class="detail-head">
           <div class="detail-title-group">
             <span class="case-badge" id="caseBadge">情况 1</span>
-            <h2 class="case-heading" id="caseHeading">中层直上</h2>
-            <span class="mnemonic-pill" id="mnemonicPill">右↑ 举上去</span>
-          </div>
-          <div class="case-switch-group">
-            <button class="mini-switch-btn" id="prevCaseBtn" type="button">◀ 上一情况</button>
-            <button class="mini-switch-btn" id="nextCaseBtn" type="button">下一情况 ▶</button>
+            <h2 class="case-heading" id="caseHeading">顶面已对齐</h2>
+            <span class="mnemonic-pill" id="mnemonicPill">蓝对蓝，前×2 直翻</span>
           </div>
         </div>
 
@@ -122,17 +118,14 @@
             </div>
 
             <div class="speed-group" role="group" aria-label="动画速度">
-              <button class="speed-btn active" data-speed="slow" type="button">慢</button>
-              <button class="speed-btn" data-speed="normal" type="button">中</button>
+              <button class="speed-btn" data-speed="slow" type="button">慢</button>
+              <button class="speed-btn active" data-speed="normal" type="button">中</button>
               <button class="speed-btn" data-speed="fast" type="button">快</button>
             </div>
           </div>
         </div>
 
-        <button class="hint-jump-btn" id="hintJumpBtn" type="button" hidden>
-          <span id="hintJumpText"></span>
-          <span aria-hidden="true"> →</span>
-        </button>
+        <div class="hint-jumps" id="hintJumps" hidden></div>
       </div>
     </section>
 

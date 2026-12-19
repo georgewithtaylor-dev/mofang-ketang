@@ -13,7 +13,8 @@
     L: { n: [-1, 0, 0], pts: [[-0.5, 0.5, -0.5], [-0.5, 0.5, 0.5], [-0.5, -0.5, 0.5], [-0.5, -0.5, -0.5]] }
   };
   var FACE_KEYS = ['U', 'D', 'F', 'B', 'R', 'L'];
-  var LIGHT_DIR = norm3([0.38, 0.78, 0.52]);
+  // 相机空间主光源（翻到背面/底面也明亮通透）
+  var LIGHT_DIR_CAM = norm3([0.28, 0.55, 0.78]);
 
   function rotAxis(v, axis, angle) {
     var c = Math.cos(angle);
@@ -54,37 +55,73 @@
     return [v[0] / len, v[1] / len, v[2] / len];
   }
 
-  function camPosWorld(yaw, pitch, camDist) {
-    var cp = Math.cos(pitch);
-    var sp = Math.sin(pitch);
-    var cy = Math.cos(yaw);
-    var sy = Math.sin(yaw);
+  function qAxisAngle(ax, ang) {
+    var h = ang * 0.5;
+    var s = Math.sin(h);
+    return [Math.cos(h), ax[0] * s, ax[1] * s, ax[2] * s];
+  }
+
+  function qMul(a, b) {
     return [
-      camDist * cp * sy,
-      camDist * sp,
-      camDist * cp * cy
+      a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+      a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+      a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+      a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]
     ];
   }
 
-  function makeProjector(width, height, yaw, pitch, camDist, focalScale, centerYRatio) {
-    var cy = Math.cos(-yaw), sy = Math.sin(-yaw);
-    var cp = Math.cos(-pitch), sp = Math.sin(-pitch);
+  function qNorm(q) {
+    var len = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]) || 1;
+    return [q[0] / len, q[1] / len, q[2] / len, q[3] / len];
+  }
+
+  function qConj(q) {
+    return [q[0], -q[1], -q[2], -q[3]];
+  }
+
+  function qRot(q, v) {
+    var w = q[0], x = q[1], y = q[2], z = q[3];
+    var tx = 2 * (y * v[2] - z * v[1]);
+    var ty = 2 * (z * v[0] - x * v[2]);
+    var tz = 2 * (x * v[1] - y * v[0]);
+    return [
+      v[0] + w * tx + (y * tz - z * ty),
+      v[1] + w * ty + (z * tx - x * tz),
+      v[2] + w * tz + (x * ty - y * tx)
+    ];
+  }
+
+  function qFromYawPitch(yaw, pitch) {
+    return qMul(qAxisAngle([1, 0, 0], pitch), qAxisAngle([0, 1, 0], -yaw));
+  }
+
+  function qLerp(a, b, t) {
+    var dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    var bx = dot < 0 ? -b[0] : b[0];
+    var by = dot < 0 ? -b[1] : b[1];
+    var bz = dot < 0 ? -b[2] : b[2];
+    var bw = dot < 0 ? -b[3] : b[3];
+    return qNorm([
+      a[0] + (bx - a[0]) * t,
+      a[1] + (by - a[1]) * t,
+      a[2] + (bz - a[2]) * t,
+      a[3] + (bw - a[3]) * t
+    ]);
+  }
+
+  function makeProjectorFromQuat(width, height, q, camDist, focalScale, centerYRatio) {
     var baseSize = Math.min(width, height);
     var focal = baseSize * (focalScale || 1.18);
     var cx = width * 0.5;
     var cyScreen = height * (centerYRatio || 0.44);
     return function (p) {
-      var x1 = p[0] * cy + p[2] * sy;
-      var z1 = -p[0] * sy + p[2] * cy;
-      var y1 = p[1];
-      var y2 = y1 * cp + z1 * sp;
-      var z2 = -y1 * sp + z1 * cp;
-      var depth = camDist - z2;
+      var rp = qRot(q, p);
+      var depth = camDist - rp[2];
       var scale = focal / Math.max(depth, 0.5);
       return {
-        x: cx + x1 * scale,
-        y: cyScreen - y2 * scale,
-        z: z2
+        x: cx + rp[0] * scale,
+        y: cyScreen - rp[1] * scale,
+        z: rp[2]
       };
     };
   }
@@ -150,7 +187,8 @@
         basePts.push(project(wp));
       }
       drawRoundedPoly(ctx, basePts, 0.14);
-      var bodyShade = 0.88 + Math.max(0, dot3(nW, LIGHT_DIR)) * 0.24;
+      var lightDir = opts.lightDirWorld || LIGHT_DIR_CAM;
+      var bodyShade = 0.88 + Math.max(0, dot3(nW, lightDir)) * 0.24;
       ctx.fillStyle = shadeColor('#1E293B', bodyShade);
       ctx.fill();
       ctx.strokeStyle = '#0F172A';
@@ -168,8 +206,8 @@
       }
 
       var baseHex = highlighted ? (Engine.COLORS[colorCode] || '#CBD5E1') : '#CBD5E1';
-      var light = 0.82 + Math.max(0, dot3(nW, LIGHT_DIR)) * 0.24;
-      if (!highlighted) light = 0.86 + Math.max(0, dot3(nW, LIGHT_DIR)) * 0.14;
+      var light = 0.82 + Math.max(0, dot3(nW, lightDir)) * 0.24;
+      if (!highlighted) light = 0.86 + Math.max(0, dot3(nW, lightDir)) * 0.14;
       if (isHero) light = Math.min(1.06, light + 0.08);
 
       var sPts = [];
@@ -455,26 +493,28 @@
   // 核心无状态 3D 场景绘制函数（同时驱动主画布与离屏缩略图）
   function renderScene(ctx, width, height, opts) {
     var state = opts.state;
-    var yaw = opts.yaw;
-    var pitch = opts.pitch;
     var camDist = opts.camDist || 9.0;
     var turn = opts.activeTurn || null;
     var focalScale = opts.focalScale || 1.18;
     var centerYRatio = opts.centerYRatio || 0.44;
     var lineScale = opts.lineScale || 1;
-    var camWorld = camPosWorld(yaw, pitch, camDist);
-    var project = makeProjector(width, height, yaw, pitch, camDist, focalScale, centerYRatio);
+    var q = opts.q || qFromYawPitch(typeof opts.yaw === 'number' ? opts.yaw : 0.54, typeof opts.pitch === 'number' ? opts.pitch : 0.46);
+    var qi = qConj(q);
+    var camWorld = qRot(qi, [0, 0, camDist]);
+    opts.lightDirWorld = qRot(qi, LIGHT_DIR_CAM);
+    var project = makeProjectorFromQuat(width, height, q, camDist, focalScale, centerYRatio);
 
-    // 底部投影柔和椭圆阴影
+    // 底部柔和投影（固定在画面下方，360° 翻滚时影子始终在底下）
     if (!opts.bottomMirror) {
-      var shadowC = project([0, -2.05, 0]);
+      var shX = width * 0.5;
+      var shY = height * centerYRatio + Math.min(width, height) * 0.34;
       var sRadius = Math.min(width, height) * 0.28;
-      var grad = ctx.createRadialGradient(shadowC.x, shadowC.y, sRadius * 0.1, shadowC.x, shadowC.y, sRadius);
-      grad.addColorStop(0, 'rgba(30, 41, 59, 0.18)');
+      var grad = ctx.createRadialGradient(shX, shY, sRadius * 0.1, shX, shY, sRadius);
+      grad.addColorStop(0, 'rgba(30, 41, 59, 0.16)');
       grad.addColorStop(1, 'rgba(30, 41, 59, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(shadowC.x, shadowC.y, sRadius, sRadius * 0.34, 0, 0, Math.PI * 2);
+      ctx.ellipse(shX, shY, sRadius, sRadius * 0.28, 0, 0, Math.PI * 2);
       ctx.fill();
     } else {
       // 目标底面托盘画在魔方下面
@@ -563,17 +603,16 @@
     this.heroColor = '#F59E0B';
     this.peekSide = null;
 
-    this.yaw = 0.54;
-    this.pitch = 0.46;
-    this.targetYaw = null;
-    this.targetPitch = null;
+    // 无死角 360° 四元数轨迹球姿态
+    this.q = qFromYawPitch(0.54, 0.46);
+    this.targetQ = null;
     this.camDist = 9.0;
 
     this.dragging = false;
     this.lastX = 0;
     this.lastY = 0;
-    this.velYaw = 0;
-    this.velPitch = 0;
+    this.velX = 0;
+    this.velY = 0;
 
     this.activeTurn = null;
     this.guideMove = null;
@@ -594,26 +633,29 @@
 
     el.addEventListener('pointerdown', function (e) {
       self.dragging = true;
-      self.targetYaw = null;
-      self.targetPitch = null;
+      self.targetQ = null;
       self.lastX = e.clientX;
       self.lastY = e.clientY;
-      self.velYaw = 0;
-      self.velPitch = 0;
+      self.velX = 0;
+      self.velY = 0;
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
     });
 
     el.addEventListener('pointermove', function (e) {
       if (!self.dragging) return;
+      if (e.pointerType === 'mouse' && e.buttons === 0) {
+        self.dragging = false;
+        return;
+      }
       var dx = e.clientX - self.lastX;
       var dy = e.clientY - self.lastY;
       self.lastX = e.clientX;
       self.lastY = e.clientY;
       var sens = 0.0085;
-      self.yaw -= dx * sens;
-      self.pitch = clamp(self.pitch + dy * sens, -1.35, 1.35);
-      self.velYaw = -dx * sens;
-      self.velPitch = dy * sens;
+      var dq = qMul(qAxisAngle([1, 0, 0], dy * sens), qAxisAngle([0, 1, 0], dx * sens));
+      self.q = qNorm(qMul(dq, self.q));
+      self.velX = dx * sens;
+      self.velY = dy * sens;
     });
 
     function endDrag(e) {
@@ -685,14 +727,10 @@
 
   Cube3DRenderer.prototype.resetView = function (view) {
     var y = view && typeof view.yaw === 'number' ? view.yaw : 0.54;
-    var p = view && typeof view.pitch === 'number' ? view.pitch : 0.44;
-    var diff = y - this.yaw;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    this.targetYaw = this.yaw + diff;
-    this.targetPitch = clamp(p, -1.35, 1.35);
-    this.velYaw = 0;
-    this.velPitch = 0;
+    var p = view && typeof view.pitch === 'number' ? view.pitch : 0.46;
+    this.targetQ = qFromYawPitch(y, p);
+    this.velX = 0;
+    this.velY = 0;
   };
 
   Cube3DRenderer.prototype.burstConfetti = function () {
@@ -732,22 +770,20 @@
 
   Cube3DRenderer.prototype._update = function (dt) {
     if (!this.dragging) {
-      if (this.targetYaw !== null && this.targetPitch !== null) {
+      if (this.targetQ !== null) {
         var ease = 1 - Math.exp(-10 * dt);
-        this.yaw += (this.targetYaw - this.yaw) * ease;
-        this.pitch += (this.targetPitch - this.pitch) * ease;
-        if (Math.abs(this.targetYaw - this.yaw) < 0.002 && Math.abs(this.targetPitch - this.pitch) < 0.002) {
-          this.yaw = this.targetYaw;
-          this.pitch = this.targetPitch;
-          this.targetYaw = null;
-          this.targetPitch = null;
+        this.q = qLerp(this.q, this.targetQ, ease);
+        var dot = Math.abs(this.q[0] * this.targetQ[0] + this.q[1] * this.targetQ[1] + this.q[2] * this.targetQ[2] + this.q[3] * this.targetQ[3]);
+        if (dot > 0.99995) {
+          this.q = this.targetQ;
+          this.targetQ = null;
         }
-      } else {
-        this.yaw += this.velYaw;
-        this.pitch = clamp(this.pitch + this.velPitch, -1.35, 1.35);
+      } else if (Math.abs(this.velX) > 0.0001 || Math.abs(this.velY) > 0.0001) {
+        var dq = qMul(qAxisAngle([1, 0, 0], this.velY), qAxisAngle([0, 1, 0], this.velX));
+        this.q = qNorm(qMul(dq, this.q));
         var damp = Math.exp(-8 * dt);
-        this.velYaw *= damp;
-        this.velPitch *= damp;
+        this.velX *= damp;
+        this.velY *= damp;
       }
     }
 
@@ -790,8 +826,7 @@
 
     renderScene(ctx, this.width, this.height, {
       state: this.state,
-      yaw: this.yaw,
-      pitch: this.pitch,
+      q: this.q,
       camDist: this.camDist,
       focalScale: 1.18,
       centerYRatio: 0.44,
@@ -833,13 +868,12 @@
     var ctx = thumbCanvas.getContext('2d');
     ctx.clearRect(0, 0, w, h);
 
-    var focalScale = opts.bottomMirror ? 0.90 : (opts.peekSide ? 1.16 : 1.24);
-    var centerYRatio = opts.bottomMirror ? 0.29 : (opts.peekSide ? 0.54 : 0.50);
+    var focalScale = opts.bottomMirror ? 0.94 : (opts.peekSide ? 1.28 : 1.38);
+    var centerYRatio = opts.bottomMirror ? 0.285 : (opts.peekSide ? 0.55 : 0.49);
 
     renderScene(ctx, w, h, {
       state: opts.state,
-      yaw: typeof opts.yaw === 'number' ? opts.yaw : 0.54,
-      pitch: typeof opts.pitch === 'number' ? opts.pitch : 0.46,
+      q: qFromYawPitch(typeof opts.yaw === 'number' ? opts.yaw : 0.54, typeof opts.pitch === 'number' ? opts.pitch : 0.46),
       camDist: 9.0,
       focalScale: focalScale,
       centerYRatio: centerYRatio,

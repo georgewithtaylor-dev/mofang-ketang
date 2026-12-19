@@ -150,6 +150,53 @@ for (const lesson of Lessons.LESSONS) {
   }
 }
 
+console.log('\n=== 3.5 情况顺序、过渡标签、U2 衔接与虚线跳转按钮校验 ===');
+const byId = (lid) => Lessons.getLessonById(lid);
+const labelsOf = (lid, cid) => {
+  const l = byId(lid);
+  const c = l.cases.find(x => x.id === cid);
+  return (c.hintJumps || []).map(j => Lessons.getHintJumpLabel(l, j));
+};
+
+// 第2步 底角：2143
+assert(JSON.stringify(byId(2).cases.map(c => c.id)) === JSON.stringify(['s2-front', 's2-right', 's2-stuck', 's2-top']), '第2步顺序须为 2143: front, right, stuck, top');
+
+// 第3步 中层：132、角标过渡、s3-stuck + U2 => 直接解决 s3-right、按钮“跳转情况1”
+assert(JSON.stringify(byId(3).cases.map(c => c.id)) === JSON.stringify(['s3-right', 's3-stuck', 's3-left']), '第3步顺序须为 132: right, stuck, left');
+const s3Stuck = byId(3).cases[1];
+assert(s3Stuck.cardTag === '过渡', '第3步卡在中层角标须为「过渡」');
+assert(s3Stuck.moves.endsWith('U2'), '第3步卡在中层公式末尾须含 U2');
+{
+  const st = Lessons.getCaseInitialState(s3Stuck);
+  Engine.applyAlg(st, s3Stuck.moves);
+  Engine.applyAlg(st, byId(3).cases[0].moves);
+  assert(Engine.checkF2L(st), '第3步情况2(含U2)做完后直接接情况1须完成前两层');
+}
+assert(JSON.stringify(labelsOf(3, 's3-stuck')) === JSON.stringify(['跳转情况1']), '第3步情况2按钮须为「跳转情况1」');
+
+// 第4步 黄十字：231、s4-dot + U2 => 直接成左上小拐角并衔接 s4-l 完成黄十字、按钮“跳转情况1”
+assert(JSON.stringify(byId(4).cases.map(c => c.id)) === JSON.stringify(['s4-l', 's4-dot', 's4-line']), '第4步顺序须为 231: l, dot, line');
+const s4Dot = byId(4).cases[1];
+assert(s4Dot.moves.endsWith('U2'), '第4步只有黄点公式末尾须含 U2');
+{
+  const st = Lessons.getCaseInitialState(s4Dot);
+  Engine.applyAlg(st, s4Dot.moves);
+  assert(Engine.getSticker(st, -1, 1, 0, 'U') === 'Y' && Engine.getSticker(st, 0, 1, -1, 'U') === 'Y', '第4步只有黄点(含U2)做完后须精确成左上小拐角');
+  Engine.applyAlg(st, byId(4).cases[0].moves);
+  assert(Engine.checkYellowCross(st) && Engine.checkF2L(st), '第4步只有黄点(含U2)直接接情况1须完成黄十字');
+}
+assert(JSON.stringify(labelsOf(4, 's4-dot')) === JSON.stringify(['跳转情况1']), '第4步情况2按钮须为「跳转情况1」');
+
+// 第5步 小鱼：情况3/4 均有两个跳转按钮
+assert(JSON.stringify(labelsOf(5, 's5-zero')) === JSON.stringify(['跳转情况1', '跳转情况2']), '第5步情况3按钮须为 跳转情况1 / 跳转情况2');
+assert(JSON.stringify(labelsOf(5, 's5-two')) === JSON.stringify(['跳转情况1', '跳转情况2']), '第5步情况4按钮须为 跳转情况1 / 跳转情况2');
+
+// 第6步 双眼：情况2
+assert(JSON.stringify(labelsOf(6, 's6-none')) === JSON.stringify(['将双眼转到后面，跳转情况1']), '第6步情况2按钮须为「将双眼转到后面，跳转情况1」');
+
+// 第7步 还原：情况3
+assert(JSON.stringify(labelsOf(7, 's7-none')) === JSON.stringify(['将同色面转到后面，跳转情况1', '将同色面转到后面，跳转情况2']), '第7步情况3按钮须拆为两个且文案准确');
+
 console.log('\n=== 4. 全站体量统计 ===');
 const root = path.resolve(__dirname, '..');
 const siteFiles = [

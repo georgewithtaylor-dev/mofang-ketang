@@ -17,7 +17,7 @@
     stepIndex: 0,
     playing: false,
     animating: false,
-    speed: 'slow',
+    speed: 'normal',
     focusEnabled: true,
     doneLessons: loadDoneLessons(),
     cubeState: null,
@@ -48,8 +48,6 @@
     caseBadge: document.getElementById('caseBadge'),
     caseHeading: document.getElementById('caseHeading'),
     mnemonicPill: document.getElementById('mnemonicPill'),
-    prevCaseBtn: document.getElementById('prevCaseBtn'),
-    nextCaseBtn: document.getElementById('nextCaseBtn'),
     stepBlocks: document.getElementById('stepBlocks'),
     stepCounter: document.getElementById('stepCounter'),
     cubeCanvas: document.getElementById('cubeCanvas'),
@@ -69,8 +67,7 @@
     playTxt: document.getElementById('playTxt'),
     nextBtn: document.getElementById('nextBtn'),
     speedBtns: document.querySelectorAll('.speed-btn'),
-    hintJumpBtn: document.getElementById('hintJumpBtn'),
-    hintJumpText: document.getElementById('hintJumpText')
+    hintJumps: document.getElementById('hintJumps')
   };
 
   var renderer = new Renderer3D(dom.cubeCanvas);
@@ -294,21 +291,26 @@
 
     var html =
       '<div class="goal-card" aria-label="完成目标">' +
+      '<div class="card-top">' +
       '<span class="card-num-tag goal-num-tag">🎯 目标</span>' +
-      Cards.renderGoalMedia(lesson) +
       '<span class="card-title">' + (lesson.goalShort || '完成目标') + '</span>' +
+      '</div>' +
+      '<div class="card-media">' + Cards.renderGoalMedia(lesson) + '</div>' +
       '</div>';
 
     for (var i = 0; i < lesson.cases.length; i++) {
       var c = lesson.cases[i];
       var active = i === appState.caseIndex;
+      var isTrans = c.cardTag === '过渡';
       html +=
         '<button type="button" role="option" aria-selected="' + active +
         '" class="case-card' + (active ? ' active' : '') + '" data-case-idx="' + i + '">' +
+        '<div class="card-top">' +
         '<span class="card-num-tag">情况 ' + (i + 1) + '</span>' +
-        '<span class="card-tag">' + c.cardTag + '</span>' +
-        Cards.renderCaseMedia(lesson, c) +
         '<span class="card-title">' + c.title + '</span>' +
+        (c.cardTag ? '<span class="card-tag' + (isTrans ? ' is-transition' : '') + '">' + c.cardTag + '</span>' : '') +
+        '</div>' +
+        '<div class="card-media">' + Cards.renderCaseMedia(lesson, c) + '</div>' +
         '<span class="card-formula-pill">' + c.moves + '</span>' +
         '</button>';
     }
@@ -377,7 +379,7 @@
       dom.moveArrow.textContent = '✓';
       dom.moveArrow.style.background = '#16A34A';
       dom.moveCode.textContent = '完成';
-      dom.moveLabel.textContent = c.nextCaseId ? '看下方提示' : '太棒啦';
+      dom.moveLabel.textContent = (c.hintJumps && c.hintJumps.length > 0) ? '看下方提示' : '太棒啦';
       dom.moveTip.style.display = 'none';
       dom.moveBanner.style.borderColor = '#16A34A';
       renderer.setGuideMove(null);
@@ -397,25 +399,42 @@
 
   function updateControlsUI() {
     if (appState.lessonId === 0) return;
-    var lesson = currentLesson();
     var c = currentCase();
     var total = c.moveList.length;
     dom.playIcon.textContent = appState.playing ? '⏸' : '▶';
     dom.playTxt.textContent = appState.playing ? '暂停' : (appState.stepIndex >= total ? '重看' : '播放');
     dom.prevBtn.disabled = appState.stepIndex <= 0;
     dom.nextBtn.disabled = appState.stepIndex >= total;
-    dom.prevCaseBtn.disabled = appState.caseIndex <= 0;
-    dom.nextCaseBtn.disabled = appState.caseIndex >= lesson.cases.length - 1;
   }
 
   function updateHintBanner() {
+    var lesson = currentLesson();
     var c = currentCase();
-    if (c.nextCaseId && c.nextHint) {
-      dom.hintJumpText.textContent = c.nextHint;
-      dom.hintJumpBtn.hidden = false;
-    } else {
-      dom.hintJumpBtn.hidden = true;
+    var jumps = c.hintJumps;
+    if (!jumps || jumps.length === 0) {
+      dom.hintJumps.innerHTML = '';
+      dom.hintJumps.hidden = true;
+      return;
     }
+    var html = '';
+    for (var i = 0; i < jumps.length; i++) {
+      var item = jumps[i];
+      var idx = -1;
+      for (var k = 0; k < lesson.cases.length; k++) {
+        if (lesson.cases[k].id === item.targetId) {
+          idx = k;
+          break;
+        }
+      }
+      if (idx < 0) continue;
+      var jumpText = '跳转情况' + (idx + 1);
+      var inner = item.prefix
+        ? ('<strong class="hint-emphasis">' + item.prefix + '</strong>，' + jumpText)
+        : jumpText;
+      html += '<button type="button" class="hint-jump-btn" data-target-case="' + idx + '">' + inner + ' <span aria-hidden="true">→</span></button>';
+    }
+    dom.hintJumps.innerHTML = html;
+    dom.hintJumps.hidden = !html;
   }
 
   function updateSoundUI() {
@@ -485,7 +504,7 @@
 
   function animateSingleMove(moveStr, token, onDone, isIntroDemo) {
     var spec = Engine.getMoveSpec(moveStr);
-    var dur = isIntroDemo ? 760 : (SPEED_MS[appState.speed] || 800);
+    var dur = isIntroDemo ? SPEED_MS.normal : (SPEED_MS[appState.speed] || SPEED_MS.normal);
     if (spec.reps === 2) dur = Math.round(dur * 1.28);
 
     appState.animating = true;
@@ -541,7 +560,7 @@
           showToast('🏆 魔方全部还原啦！', 2800);
         } else {
           Sound.playCaseDone();
-          showToast(c.nextCaseId ? '✨ 变好啦！点下方继续' : '🎉 这步拼好啦！', 1900);
+          showToast((c.hintJumps && c.hintJumps.length > 0) ? '✨ 变好啦！点下方继续' : '🎉 这步拼好啦！', 1900);
         }
         return;
       }
@@ -626,19 +645,6 @@
     loadCase(parseInt(card.getAttribute('data-case-idx'), 10), false);
   });
 
-  dom.prevCaseBtn.addEventListener('click', function () {
-    if (appState.caseIndex <= 0) return;
-    Sound.playTap();
-    loadCase(appState.caseIndex - 1, false);
-  });
-
-  dom.nextCaseBtn.addEventListener('click', function () {
-    var l = currentLesson();
-    if (appState.caseIndex >= l.cases.length - 1) return;
-    Sound.playTap();
-    loadCase(appState.caseIndex + 1, false);
-  });
-
   dom.stepBlocks.addEventListener('click', function (e) {
     var chip = e.target.closest('.move-chip');
     if (!chip) return;
@@ -710,17 +716,12 @@
     if (!Sound.isMuted()) Sound.playTap();
   });
 
-  dom.hintJumpBtn.addEventListener('click', function () {
+  dom.hintJumps.addEventListener('click', function (e) {
+    var btn = e.target.closest('.hint-jump-btn');
+    if (!btn) return;
     Sound.playTap();
-    var lesson = currentLesson();
-    var nextId = currentCase().nextCaseId;
-    if (!nextId) return;
-    for (var i = 0; i < lesson.cases.length; i++) {
-      if (lesson.cases[i].id === nextId) {
-        loadCase(i);
-        break;
-      }
-    }
+    var idx = parseInt(btn.getAttribute('data-target-case'), 10);
+    if (!isNaN(idx)) loadCase(idx);
   });
 
   // 初始化：默认进入第 0 步「认字母」
