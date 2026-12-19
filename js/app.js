@@ -504,7 +504,7 @@
 
   function animateSingleMove(moveStr, token, onDone, isIntroDemo) {
     var spec = Engine.getMoveSpec(moveStr);
-    var dur = isIntroDemo ? SPEED_MS.normal : (SPEED_MS[appState.speed] || SPEED_MS.normal);
+    var dur = SPEED_MS[appState.speed] || SPEED_MS.normal;
     if (spec.reps === 2) dur = Math.round(dur * 1.28);
 
     appState.animating = true;
@@ -694,7 +694,7 @@
       Sound.playTap();
       appState.speed = this.getAttribute('data-speed');
       for (var k = 0; k < dom.speedBtns.length; k++) {
-        dom.speedBtns[k].classList.toggle('active', dom.speedBtns[k] === this);
+        dom.speedBtns[k].classList.toggle('active', dom.speedBtns[k].getAttribute('data-speed') === appState.speed);
       }
     });
   }

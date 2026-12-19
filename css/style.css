@@ -301,8 +301,8 @@ body {
 .letter-btn small { font-size: 12px; font-weight: 700; opacity: 0.85; }
 
 .intro-stage-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.intro-actions { display: flex; justify-content: flex-end; gap: 10px; }
-.reset-cube-btn { flex: 0 0 auto; min-width: 132px; }
+.intro-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.reset-cube-btn { flex: 0 0 auto; min-width: 126px; }
 
 /* ========== 第 1~8 步：横屏左单列+右3D，竖屏上单行+下3D ========== */
 .lesson-section {
@@ -898,8 +898,6 @@ body {
   .rule-card { padding: 8px 10px; }
   .rule-sym { width: 38px; height: 38px; font-size: 18px; }
   .letter-face { width: 80px; }
-  .intro-actions { flex-direction: column; }
-  .reset-cube-btn { width: 100%; }
   .canvas-stage { height: clamp(245px, 38vh, 330px); }
 }
 

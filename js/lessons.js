@@ -15,7 +15,7 @@
   // 第 0 步：公式符号规则（3 张极简卡）
   var LETTER_RULES = [
     { symbol: 'R',  title: '单字母',   desc: '顺时针转 1 下', color: '#2563EB' },
-    { symbol: "R'", title: "带小撇 '", desc: '反方向转 1 下', color: '#EA580C' },
+    { symbol: "R'", title: "带小撇 '", desc: '逆时针转 1 下', color: '#EA580C' },
     { symbol: 'R2', title: '带数字 2', desc: '连转 2 下半圈', color: '#16A34A' }
   ];
 
