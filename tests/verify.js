@@ -183,6 +183,60 @@ for (const lesson of Lessons.LESSONS) {
   }
 }
 
+console.log('\n=== 2.5 第 0 步认字母与 8 大步完成目标态校验 ===');
+assert(Array.isArray(Lessons.LETTER_RULES) && Lessons.LETTER_RULES.length === 3, '应有 3 条符号规则卡');
+assert(Array.isArray(Lessons.LETTER_GROUPS) && Lessons.LETTER_GROUPS.length === 7, '应有 7 组可点击字母');
+const coveredMoves = new Set();
+for (const grp of Lessons.LETTER_GROUPS) {
+  assert(grp.moves.length > 0 && grp.demoView, `字母组 ${grp.face} 须有动作与演示视角`);
+  for (const mv of grp.moves) {
+    assert(!!Engine.MOVE_INFO[mv], `字母演示指令 ${mv} 必须有通俗中文说明`);
+    const st = Engine.createSolved();
+    Engine.applyMove(st, mv);
+    assert(!Engine.isSolved(st) || mv.startsWith('y'), `字母演示指令 ${mv} 应合法执行`);
+    coveredMoves.add(mv);
+  }
+}
+// 确保所有课程用到的公式指令在字母表中都有对应面
+for (const lesson of Lessons.LESSONS) {
+  const gs = Lessons.getLessonGoalState(lesson);
+  assert(!!lesson.goalView && !!lesson.goalShort, `第 ${lesson.id} 步须配置完成目标视图和短标签`);
+  if (lesson.id === 1) assert(Engine.countDaisyPetals(gs) === 4 && Engine.getSticker(gs, 0, 1, 0, 'U') === 'Y', '第 1 步目标态应为黄心+4白瓣');
+  if (lesson.id === 2) assert(Engine.checkWhiteCross(gs), '第 2 步目标态应满足白十字对齐');
+  if (lesson.id === 3) assert(Engine.checkBottomLayer(gs), '第 3 步目标态应满足白底全好');
+  if (lesson.id === 4) assert(Engine.checkF2L(gs), '第 4 步目标态应满足前两层完成');
+  if (lesson.id === 5) assert(Engine.checkF2L(gs) && Engine.checkYellowCross(gs), '第 5 步目标态应满足黄十字');
+  if (lesson.id === 6) assert(Engine.checkF2L(gs) && Engine.checkYellowTop(gs), '第 6 步目标态应满足顶面全黄');
+  if (lesson.id === 7) assert(Engine.checkF2L(gs) && Engine.checkYellowTop(gs) && Engine.getTopCornerEyes(gs).length === 4, '第 7 步目标态应满足四面双眼');
+  if (lesson.id === 8) assert(Engine.isSolved(gs), '第 8 步目标态应满足六面还原');
+  for (const c of lesson.cases) {
+    for (const mv of c.moveList) {
+      const base = mv[0];
+      assert(Lessons.LETTER_GROUPS.some(g => g.face === base), `指令 ${mv} 所属面 ${base} 须在第 0 步认字母中出现`);
+    }
+  }
+}
+
+console.log('\n=== 2.8 全部 26 种情况的移动块高亮与 3D 箭头校验 ===');
+for (const lesson of Lessons.LESSONS) {
+  for (const c of lesson.cases) {
+    const keys = Lessons.getCaseFocusKeys(lesson, c);
+    const keyList = Object.keys(keys);
+    assert(keyList.length > 0 && keyList.length <= 6, `[第${lesson.id}步 ${c.id}] 移动高亮块数量须合理(1~6)，实际=${keyList.length}`);
+    assert(Array.isArray(c.cardArrows) && c.cardArrows.length > 0, `[第${lesson.id}步 ${c.id}] 须配置同风格 3D 引导箭头 cardArrows`);
+    for (const a of c.cardArrows) {
+      if (a.type === 'move') {
+        assert(!!Engine.MOVE_DEF[a.move[0]], `[第${lesson.id}步 ${c.id}] 箭头指令 ${a.move} 须合法`);
+      } else if (a.type === 'arc3d') {
+        assert(Array.isArray(a.from) && Array.isArray(a.ctrl) && Array.isArray(a.to), `[第${lesson.id}步 ${c.id}] arc3d 箭头须包含 from/ctrl/to`);
+      } else {
+        assert(false, `[第${lesson.id}步 ${c.id}] 未知箭头类型: ${a.type}`);
+      }
+    }
+    console.log(`  第${lesson.id}步 ${c.id.padEnd(13)} 高亮块=${keyList.length}  箭头=${c.cardArrows.length}`);
+  }
+}
+
 console.log('\n=== 3. 全站体量统计 ===');
 const root = path.resolve(__dirname, '..');
 const siteFiles = [

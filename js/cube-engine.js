@@ -355,6 +355,55 @@
     return n;
   }
 
+  function getCubieKey(cb) {
+    return cb.homeX + ',' + cb.homeY + ',' + cb.homeZ;
+  }
+
+  // 反向消除公式中净整体 y 旋转，方便精准对比哪些块发生了相对移动/翻转
+  function alignStateByNetY(state, moves) {
+    var list = parseAlg(moves);
+    var netY = 0;
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (m === 'y') netY = (netY + 1) % 4;
+      else if (m === "y'") netY = (netY + 3) % 4;
+      else if (m === 'y2') netY = (netY + 2) % 4;
+    }
+    var aligned = cloneState(state);
+    var backSteps = (4 - netY) % 4;
+    for (var r = 0; r < backSteps; r++) {
+      applyMove(aligned, 'y');
+    }
+    return aligned;
+  }
+
+  function stickerSig(c) {
+    var keys = Object.keys(c).sort();
+    var out = '';
+    for (var i = 0; i < keys.length; i++) {
+      out += keys[i] + ':' + c[keys[i]] + ';';
+    }
+    return out;
+  }
+
+  function getChangedCubieKeys(before, after, moves) {
+    var afterAligned = alignStateByNetY(after, moves);
+    var mapAfter = {};
+    for (var i = 0; i < afterAligned.length; i++) {
+      mapAfter[getCubieKey(afterAligned[i])] = afterAligned[i];
+    }
+    var changed = [];
+    for (var j = 0; j < before.length; j++) {
+      var b = before[j];
+      var key = getCubieKey(b);
+      var a = mapAfter[key];
+      if (!a || b.x !== a.x || b.y !== a.y || b.z !== a.z || stickerSig(b.c) !== stickerSig(a.c)) {
+        changed.push(key);
+      }
+    }
+    return changed;
+  }
+
   var api = {
     COLORS: COLORS,
     COLOR_NAMES: COLOR_NAMES,
@@ -379,7 +428,10 @@
     checkYellowTop: checkYellowTop,
     getYellowCornerCount: getYellowCornerCount,
     getTopCornerEyes: getTopCornerEyes,
-    countDaisyPetals: countDaisyPetals
+    countDaisyPetals: countDaisyPetals,
+    getCubieKey: getCubieKey,
+    alignStateByNetY: alignStateByNetY,
+    getChangedCubieKeys: getChangedCubieKeys
   };
 
   global.CubeApp = global.CubeApp || {};
