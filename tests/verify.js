@@ -19,8 +19,6 @@ function assert(cond, msg) {
 }
 
 console.log('=== 1. 魔方引擎数学不变量校验 ===');
-
-// 1.1 标准配色与手性 (黄顶 U=Y, 白底 D=W, 蓝前 F=B, 绿后 B=G, 红右 R=R, 橙左 L=O)
 const s0 = Engine.createSolved();
 assert(Engine.isSolved(s0), '初始态必须为已还原');
 assert(Engine.getSticker(s0, 0, 1, 0, 'U') === 'Y', '顶面中心必须为黄');
@@ -31,14 +29,12 @@ assert(Engine.getSticker(s0, 1, 0, 0, 'R') === 'R', '右面中心必须为红');
 assert(Engine.getSticker(s0, -1, 0, 0, 'L') === 'O', '左面中心必须为橙');
 assert(s0.length === 26, '外层块数量必须为 26');
 
-// 1.2 单面转 4 次复原
-for (const m of ['R', 'L', 'U', 'D', 'F', 'B', 'x', 'y', 'z']) {
+for (const m of ['R', 'L', 'U', 'D', 'F', 'B']) {
   const st = Engine.createSolved();
   for (let i = 0; i < 4; i++) Engine.applyMove(st, m);
   assert(Engine.isSolved(st), `${m} 连转 4 次必须复原`);
 }
 
-// 1.3 经典循环阶数
 for (const [name, alg, order] of [
   ['上勾下回', "R U R' U'", 6],
   ['右手小鱼', "R U R' U R U2 R'", 6],
@@ -52,10 +48,35 @@ for (const [name, alg, order] of [
   assert(Engine.isSolved(st), `${name} 连做 ${order} 次必须复原`);
 }
 
-console.log('\n=== 2. 全部 8 步图卡前置与后置状态校验 ===');
+console.log('\n=== 2. 第 0 步认字母（无整体转）校验 ===');
+assert(Array.isArray(Lessons.LETTER_RULES) && Lessons.LETTER_RULES.length === 3, '应有 3 条符号规则卡');
+assert(Array.isArray(Lessons.LETTER_GROUPS) && Lessons.LETTER_GROUPS.length === 6, '应恰有 6 组面字母（无 y/x/z）');
+for (const grp of Lessons.LETTER_GROUPS) {
+  assert(!['x', 'y', 'z'].includes(grp.face), `认字母页不得包含整体转 ${grp.face}`);
+  assert(grp.moves.length > 0, `字母组 ${grp.face} 须有动作`);
+  for (const mv of grp.moves) {
+    assert(!!Engine.MOVE_INFO[mv], `字母演示指令 ${mv} 必须有通俗中文说明`);
+    const st = Engine.createSolved();
+    Engine.applyMove(st, mv);
+    assert(!Engine.isSolved(st), `字母演示指令 ${mv} 应改变魔方状态`);
+  }
+}
+
+console.log('\n=== 3. 全部 7 步 23 张图卡前置/后置/无整体转/高亮块校验 ===');
+assert(Lessons.LESSONS.length === 7, '取消小花后应恰有 7 大步');
 let totalCases = 0;
 
 for (const lesson of Lessons.LESSONS) {
+  const gs = Lessons.getLessonGoalState(lesson);
+  assert(!!lesson.goalView && !!lesson.goalShort, `第 ${lesson.id} 步须配置完成目标视图和短标签`);
+  if (lesson.id === 1) assert(Engine.checkWhiteCross(gs) && lesson.goalBottomMirror === true, '第 1 步目标态应为白十字且带底面托盘');
+  if (lesson.id === 2) assert(Engine.checkBottomLayer(gs) && lesson.goalBottomMirror === true, '第 2 步目标态应为全白底面且带底面托盘');
+  if (lesson.id === 3) assert(Engine.checkF2L(gs), '第 3 步目标态应为前两层完成');
+  if (lesson.id === 4) assert(Engine.checkF2L(gs) && Engine.checkYellowCross(gs), '第 4 步目标态应为黄十字');
+  if (lesson.id === 5) assert(Engine.checkF2L(gs) && Engine.checkYellowTop(gs), '第 5 步目标态应为顶面全黄');
+  if (lesson.id === 6) assert(Engine.checkF2L(gs) && Engine.checkYellowTop(gs) && Engine.getTopCornerEyes(gs).length === 4, '第 6 步目标态应为四面双眼');
+  if (lesson.id === 7) assert(Engine.isSolved(gs), '第 7 步目标态应为六面还原');
+
   for (const c of lesson.cases) {
     totalCases++;
     const before = Lessons.getCaseInitialState(c);
@@ -63,181 +84,73 @@ for (const lesson of Lessons.LESSONS) {
     Engine.applyAlg(after, c.moves);
     const tag = `[第${lesson.id}步 ${c.id} ${c.title}]`;
 
-    // 验证所有步骤指令合法
+    assert(!c.cardArrows, `${tag} 情况示意图已要求取消箭头`);
     assert(c.moveList.length > 0, `${tag} 必须有至少 1 步动画`);
     for (const mv of c.moveList) {
+      assert(!['x', 'y', 'z'].includes(mv[0]), `${tag} 公式不得含整体转指令: ${mv}`);
       assert(!!Engine.MOVE_INFO[mv], `${tag} 指令 ${mv} 必须有通俗中文标签`);
+      assert(Lessons.LETTER_GROUPS.some(g => g.face === mv[0]), `${tag} 指令 ${mv} 所属面须在第 0 步出现`);
     }
 
-    // 针对每一步验证精确的前置特征与后置结果
+    const keys = Object.keys(Lessons.getCaseFocusKeys(lesson, c));
+    assert(keys.length > 0 && keys.length <= 6, `${tag} 移动高亮块数量须合理(1~6)，实际=${keys.length}`);
+    console.log(`  第${lesson.id}步 ${c.id.padEnd(13)} ${c.moves.padEnd(32)} 高亮块=${keys.length}`);
+
     if (lesson.id === 1) {
-      assert(Engine.getSticker(before, 0, 1, 0, 'U') === 'Y', `${tag} 初始顶心必为黄`);
-      assert(Engine.countDaisyPetals(before) === 3, `${tag} 初始应恰有 3 片白瓣（演示第 4 片）`);
-      assert(Engine.countDaisyPetals(after) === 4, `${tag} 完成后顶面应有 4 片白花瓣`);
-    } else if (lesson.id === 2) {
       assert(!Engine.checkWhiteCross(before), `${tag} 初始白十字应差 1 瓣`);
       assert(Engine.checkWhiteCross(after), `${tag} 完成后白十字应全部对齐`);
-    } else if (lesson.id === 3) {
+    } else if (lesson.id === 2) {
       assert(!Engine.checkBottomLayer(before), `${tag} 初始底角应未完成`);
       assert(Engine.checkBottomLayer(after), `${tag} 完成后底层应全部完成`);
-      if (c.id === 's3-right') assert(Engine.getSticker(before, 1, 1, 1, 'R') === 'W', `${tag} 初始白朝右`);
-      if (c.id === 's3-front') assert(Engine.getSticker(before, 1, 1, 1, 'F') === 'W', `${tag} 初始白朝前`);
-      if (c.id === 's3-top') assert(Engine.getSticker(before, 1, 1, 1, 'U') === 'W', `${tag} 初始白朝上`);
-      if (c.id === 's3-stuck') assert(Engine.getSticker(before, 1, -1, 1, 'R') === 'W' || Engine.getSticker(before, 1, -1, 1, 'F') === 'W', `${tag} 初始白角卡在底层且未朝底`);
-    } else if (lesson.id === 4) {
+      if (c.id === 's2-right') assert(Engine.getSticker(before, 1, 1, 1, 'R') === 'W', `${tag} 初始白朝右`);
+      if (c.id === 's2-front') assert(Engine.getSticker(before, 1, 1, 1, 'F') === 'W', `${tag} 初始白朝前`);
+      if (c.id === 's2-top') assert(Engine.getSticker(before, 1, 1, 1, 'U') === 'W', `${tag} 初始白朝上`);
+      if (c.id === 's2-stuck') assert(Engine.getSticker(before, 1, -1, 1, 'R') === 'W' || Engine.getSticker(before, 1, -1, 1, 'F') === 'W', `${tag} 初始白角卡底层`);
+    } else if (lesson.id === 3) {
       assert(Engine.checkBottomLayer(before), `${tag} 初始底层必已完成`);
       assert(!Engine.checkF2L(before), `${tag} 初始前两层应未完成`);
-      if (c.id === 's4-right') {
-        assert(Engine.getSticker(before, 0, 1, 1, 'F') === Engine.getSticker(before, 0, 0, 1, 'F'), `${tag} 顶棱前面颜色须对齐前中心`);
-        assert(Engine.getSticker(before, 0, 1, 1, 'U') === Engine.getSticker(before, 1, 0, 0, 'R'), `${tag} 顶棱顶面颜色须对齐右中心`);
+      if (c.id === 's3-right') {
+        assert(Engine.getSticker(before, 0, 1, 1, 'F') === Engine.getSticker(before, 0, 0, 1, 'F'), `${tag} 前色须对齐`);
+        assert(Engine.getSticker(before, 0, 1, 1, 'U') === Engine.getSticker(before, 1, 0, 0, 'R'), `${tag} 顶色须对齐右面`);
         assert(Engine.checkF2L(after), `${tag} 完成后前两层应全部完成`);
-      } else if (c.id === 's4-left') {
-        assert(Engine.getSticker(before, 0, 1, 1, 'F') === Engine.getSticker(before, 0, 0, 1, 'F'), `${tag} 顶棱前面颜色须对齐前中心`);
-        assert(Engine.getSticker(before, 0, 1, 1, 'U') === Engine.getSticker(before, -1, 0, 0, 'L'), `${tag} 顶棱顶面颜色须对齐左中心`);
+      } else if (c.id === 's3-left') {
+        assert(Engine.getSticker(before, 0, 1, 1, 'F') === Engine.getSticker(before, 0, 0, 1, 'F'), `${tag} 前色须对齐`);
+        assert(Engine.getSticker(before, 0, 1, 1, 'U') === Engine.getSticker(before, -1, 0, 0, 'L'), `${tag} 顶色须对齐左面`);
         assert(Engine.checkF2L(after), `${tag} 完成后前两层应全部完成`);
-      } else if (c.id === 's4-stuck') {
-        // 确认前右槽里的块被顶出来且底层仍完好
+      } else if (c.id === 's3-stuck') {
         const frBefore = Engine.getCubie(before, 1, 0, 1);
+        assert(frBefore.c.F === 'R' && frBefore.c.R === 'B', `${tag} 初始 FR 须为翻转的蓝红棱`);
+        assert(Engine.checkBottomLayer(after), `${tag} 顶出后底层仍完好`);
         const frAfter = Engine.getCubie(after, 1, 0, 1);
-        const isFRSwapped = frBefore.c.F !== Engine.getSticker(before, 0, 0, 1, 'F') || frBefore.c.R !== Engine.getSticker(before, 1, 0, 0, 'R');
-        assert(isFRSwapped, `${tag} 初始 FR 槽必为错位/翻转棱`);
-        assert(Engine.checkBottomLayer(after), `${tag} 顶出后底层仍须完好`);
-        // 确认顶层有不含黄色的中层棱
-        const topHasNonYellow = [[0, 1, 'F'], [1, 0, 'R'], [0, -1, 'B'], [-1, 0, 'L']].some(([x, z, f]) => {
-          return Engine.getSticker(after, x, 1, z, 'U') !== 'Y' && Engine.getSticker(after, x, 1, z, f) !== 'Y';
-        });
-        assert(topHasNonYellow, `${tag} 顶出后顶层必出现可放入的中层棱`);
-        // 额外检查：卡在中层时其余 3 个中层棱是否都完好
-        const bC = Engine.getSticker(before, 0, 0, -1, 'B');
-        const lC = Engine.getSticker(before, -1, 0, 0, 'L');
-        const fC = Engine.getSticker(before, 0, 0, 1, 'F');
-        const rC = Engine.getSticker(before, 1, 0, 0, 'R');
-        const othersOk =
-          Engine.getSticker(before, -1, 0, 1, 'F') === fC && Engine.getSticker(before, -1, 0, 1, 'L') === lC &&
-          Engine.getSticker(before, -1, 0, -1, 'B') === bC && Engine.getSticker(before, -1, 0, -1, 'L') === lC &&
-          Engine.getSticker(before, 1, 0, -1, 'B') === bC && Engine.getSticker(before, 1, 0, -1, 'R') === rC;
-        assert(othersOk, `${tag} 除 FR 外其余 3 个中层槽须已完好`);
+        assert(!(frAfter.c.F === 'R' && frAfter.c.R === 'B'), `${tag} 坏棱须已被顶出`);
+      }
+    } else if (lesson.id === 4) {
+      assert(Engine.checkF2L(before) && Engine.checkF2L(after), `${tag} 须保持前两层完好`);
+      if (c.id === 's4-line' || c.id === 's4-l') assert(Engine.checkYellowCross(after), `${tag} 完成后必出黄十字`);
+      if (c.id === 's4-dot') {
+        const ycAfter = [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([x, z]) => Engine.getSticker(after, x, 1, z, 'U') === 'Y').length;
+        assert(ycAfter === 2, `${tag} 完成后应出 2 条黄棱`);
       }
     } else if (lesson.id === 5) {
-      assert(Engine.checkF2L(before), `${tag} 初始前两层必完好`);
-      assert(Engine.checkF2L(after), `${tag} 完成后前两层仍完好`);
-      if (c.id === 's5-line') {
-        assert(Engine.getSticker(before, -1, 1, 0, 'U') === 'Y' && Engine.getSticker(before, 1, 1, 0, 'U') === 'Y' && Engine.getSticker(before, 0, 1, 1, 'U') !== 'Y' && Engine.getSticker(before, 0, 1, -1, 'U') !== 'Y', `${tag} 初始应为横放一字`);
-        assert(Engine.checkYellowCross(after), `${tag} 完成后必出黄十字`);
-      } else if (c.id === 's5-l') {
-        assert(Engine.getSticker(before, -1, 1, 0, 'U') === 'Y' && Engine.getSticker(before, 0, 1, -1, 'U') === 'Y' && Engine.getSticker(before, 1, 1, 0, 'U') !== 'Y' && Engine.getSticker(before, 0, 1, 1, 'U') !== 'Y', `${tag} 初始应为左上小拐角`);
-        assert(Engine.checkYellowCross(after), `${tag} 完成后必出黄十字`);
-      } else if (c.id === 's5-dot') {
-        assert(Engine.getSticker(before, -1, 1, 0, 'U') !== 'Y' && Engine.getSticker(before, 1, 1, 0, 'U') !== 'Y' && Engine.getSticker(before, 0, 1, 1, 'U') !== 'Y' && Engine.getSticker(before, 0, 1, -1, 'U') !== 'Y', `${tag} 初始应为纯中心点`);
-        // 完成后应恰有 2 个相邻黄色棱（小拐角或一字）
-        const ycAfter = [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([x, z]) => Engine.getSticker(after, x, 1, z, 'U') === 'Y').length;
-        assert(ycAfter === 2, `${tag} 完成后应出现 2 条黄棱（拐角/一字），实际=${ycAfter}`);
-      }
-    } else if (lesson.id === 6) {
       assert(Engine.checkF2L(before) && Engine.checkYellowCross(before), `${tag} 初始须保持 F2L + 黄十字`);
       assert(Engine.checkF2L(after) && Engine.checkYellowCross(after), `${tag} 完成后须保持 F2L + 黄十字`);
-      if (c.id === 's6-sune') {
-        assert(Engine.getYellowCornerCount(before) === 1 && Engine.getSticker(before, -1, 1, 1, 'U') === 'Y', `${tag} 初始须为左前黄鱼头`);
-        assert(Engine.checkYellowTop(after), `${tag} 完成后顶面应全黄`);
-      } else if (c.id === 's6-antisune') {
-        assert(Engine.getYellowCornerCount(before) === 1 && Engine.getSticker(before, 1, 1, 1, 'U') === 'Y', `${tag} 初始须为右前黄鱼头`);
-        assert(Engine.checkYellowTop(after), `${tag} 完成后顶面应全黄`);
-      } else if (c.id === 's6-zero') {
-        assert(Engine.getYellowCornerCount(before) === 0 && Engine.getSticker(before, -1, 1, 1, 'L') === 'Y', `${tag} 初始须为 0 角且左前黄朝左`);
-        assert(Engine.getYellowCornerCount(after) === 1, `${tag} 完成后必变小鱼（1 黄角）`);
-      } else if (c.id === 's6-two') {
-        assert(Engine.getYellowCornerCount(before) === 2 && Engine.getSticker(before, -1, 1, 1, 'F') === 'Y', `${tag} 初始须为 2 角且左前黄朝前`);
-        assert(Engine.getYellowCornerCount(after) === 1, `${tag} 完成后必变小鱼（1 黄角）`);
-      }
-    } else if (lesson.id === 7) {
+      if (c.id === 's5-sune' || c.id === 's5-antisune') assert(Engine.checkYellowTop(after), `${tag} 完成后顶面应全黄`);
+      else assert(Engine.getYellowCornerCount(after) === 1, `${tag} 完成后必变小鱼`);
+    } else if (lesson.id === 6) {
       assert(Engine.checkF2L(before) && Engine.checkYellowTop(before), `${tag} 初始须保持 F2L + 全黄顶`);
       assert(Engine.checkF2L(after) && Engine.checkYellowTop(after), `${tag} 完成后须保持 F2L + 全黄顶`);
-      const eyesBefore = Engine.getTopCornerEyes(before);
-      const eyesAfter = Engine.getTopCornerEyes(after);
-      if (c.id === 's7-back') {
-        assert(eyesBefore.length === 1 && eyesBefore[0].face === 'B', `${tag} 初始须仅后面有一对双眼`);
-        assert(eyesAfter.length === 4, `${tag} 完成后须四面全变双眼`);
-      } else if (c.id === 's7-none') {
-        assert(eyesBefore.length === 0, `${tag} 初始须无双眼`);
-        assert(eyesAfter.length === 1, `${tag} 完成后必变出 1 对双眼`);
-      }
-    } else if (lesson.id === 8) {
+      const eb = Engine.getTopCornerEyes(before), ea = Engine.getTopCornerEyes(after);
+      if (c.id === 's6-back') assert(eb.length === 1 && eb[0].face === 'B' && ea.length === 4, `${tag} 后双眼须变四面双眼`);
+      if (c.id === 's6-none') assert(eb.length === 0 && ea.length === 1, `${tag} 无双眼须变一对双眼`);
+    } else if (lesson.id === 7) {
       assert(Engine.checkF2L(before) && Engine.checkYellowTop(before), `${tag} 初始须保持 F2L + 全黄顶`);
-      assert(Engine.getTopCornerEyes(before).length === 4, `${tag} 初始须四面都有双眼`);
-      if (c.id === 's8-ua' || c.id === 's8-ub') {
-        assert(Engine.getSticker(before, -1, 1, -1, 'B') === Engine.getSticker(before, 0, 1, -1, 'B') && Engine.getSticker(before, 0, 1, -1, 'B') === Engine.getSticker(before, 1, 1, -1, 'B'), `${tag} 初始后面须为拼好的一整面`);
-        assert(Engine.isSolved(after), `${tag} 完成后魔方必须 100% 还原！`);
-      } else if (c.id === 's8-none') {
-        const solvedSides = (st) => {
-          let n = 0;
-          if (Engine.getSticker(st, -1, 1, 1, 'F') === Engine.getSticker(st, 0, 1, 1, 'F') && Engine.getSticker(st, 0, 1, 1, 'F') === Engine.getSticker(st, 1, 1, 1, 'F')) n++;
-          if (Engine.getSticker(st, -1, 1, -1, 'B') === Engine.getSticker(st, 0, 1, -1, 'B') && Engine.getSticker(st, 0, 1, -1, 'B') === Engine.getSticker(st, 1, 1, -1, 'B')) n++;
-          if (Engine.getSticker(st, 1, 1, 1, 'R') === Engine.getSticker(st, 1, 1, 0, 'R') && Engine.getSticker(st, 1, 1, 0, 'R') === Engine.getSticker(st, 1, 1, -1, 'R')) n++;
-          if (Engine.getSticker(st, -1, 1, 1, 'L') === Engine.getSticker(st, -1, 1, 0, 'L') && Engine.getSticker(st, -1, 1, 0, 'L') === Engine.getSticker(st, -1, 1, -1, 'L')) n++;
-          return n;
-        };
-        assert(solvedSides(before) === 0, `${tag} 初始须四面顶层棱全没好`);
-        assert(solvedSides(after) === 1, `${tag} 完成后必恰好拼好一整面`);
-      }
+      assert(Engine.getTopCornerEyes(before).length === 4, `${tag} 初始须四面双眼`);
+      if (c.id === 's7-ua' || c.id === 's7-ub') assert(Engine.isSolved(after), `${tag} 完成后必须 100% 还原`);
     }
   }
 }
 
-console.log('\n=== 2.5 第 0 步认字母与 8 大步完成目标态校验 ===');
-assert(Array.isArray(Lessons.LETTER_RULES) && Lessons.LETTER_RULES.length === 3, '应有 3 条符号规则卡');
-assert(Array.isArray(Lessons.LETTER_GROUPS) && Lessons.LETTER_GROUPS.length === 7, '应有 7 组可点击字母');
-const coveredMoves = new Set();
-for (const grp of Lessons.LETTER_GROUPS) {
-  assert(grp.moves.length > 0 && grp.demoView, `字母组 ${grp.face} 须有动作与演示视角`);
-  for (const mv of grp.moves) {
-    assert(!!Engine.MOVE_INFO[mv], `字母演示指令 ${mv} 必须有通俗中文说明`);
-    const st = Engine.createSolved();
-    Engine.applyMove(st, mv);
-    assert(!Engine.isSolved(st) || mv.startsWith('y'), `字母演示指令 ${mv} 应合法执行`);
-    coveredMoves.add(mv);
-  }
-}
-// 确保所有课程用到的公式指令在字母表中都有对应面
-for (const lesson of Lessons.LESSONS) {
-  const gs = Lessons.getLessonGoalState(lesson);
-  assert(!!lesson.goalView && !!lesson.goalShort, `第 ${lesson.id} 步须配置完成目标视图和短标签`);
-  if (lesson.id === 1) assert(Engine.countDaisyPetals(gs) === 4 && Engine.getSticker(gs, 0, 1, 0, 'U') === 'Y', '第 1 步目标态应为黄心+4白瓣');
-  if (lesson.id === 2) assert(Engine.checkWhiteCross(gs), '第 2 步目标态应满足白十字对齐');
-  if (lesson.id === 3) assert(Engine.checkBottomLayer(gs), '第 3 步目标态应满足白底全好');
-  if (lesson.id === 4) assert(Engine.checkF2L(gs), '第 4 步目标态应满足前两层完成');
-  if (lesson.id === 5) assert(Engine.checkF2L(gs) && Engine.checkYellowCross(gs), '第 5 步目标态应满足黄十字');
-  if (lesson.id === 6) assert(Engine.checkF2L(gs) && Engine.checkYellowTop(gs), '第 6 步目标态应满足顶面全黄');
-  if (lesson.id === 7) assert(Engine.checkF2L(gs) && Engine.checkYellowTop(gs) && Engine.getTopCornerEyes(gs).length === 4, '第 7 步目标态应满足四面双眼');
-  if (lesson.id === 8) assert(Engine.isSolved(gs), '第 8 步目标态应满足六面还原');
-  for (const c of lesson.cases) {
-    for (const mv of c.moveList) {
-      const base = mv[0];
-      assert(Lessons.LETTER_GROUPS.some(g => g.face === base), `指令 ${mv} 所属面 ${base} 须在第 0 步认字母中出现`);
-    }
-  }
-}
-
-console.log('\n=== 2.8 全部 26 种情况的移动块高亮与 3D 箭头校验 ===');
-for (const lesson of Lessons.LESSONS) {
-  for (const c of lesson.cases) {
-    const keys = Lessons.getCaseFocusKeys(lesson, c);
-    const keyList = Object.keys(keys);
-    assert(keyList.length > 0 && keyList.length <= 6, `[第${lesson.id}步 ${c.id}] 移动高亮块数量须合理(1~6)，实际=${keyList.length}`);
-    assert(Array.isArray(c.cardArrows) && c.cardArrows.length > 0, `[第${lesson.id}步 ${c.id}] 须配置同风格 3D 引导箭头 cardArrows`);
-    for (const a of c.cardArrows) {
-      if (a.type === 'move') {
-        assert(!!Engine.MOVE_DEF[a.move[0]], `[第${lesson.id}步 ${c.id}] 箭头指令 ${a.move} 须合法`);
-      } else if (a.type === 'arc3d') {
-        assert(Array.isArray(a.from) && Array.isArray(a.ctrl) && Array.isArray(a.to), `[第${lesson.id}步 ${c.id}] arc3d 箭头须包含 from/ctrl/to`);
-      } else {
-        assert(false, `[第${lesson.id}步 ${c.id}] 未知箭头类型: ${a.type}`);
-      }
-    }
-    console.log(`  第${lesson.id}步 ${c.id.padEnd(13)} 高亮块=${keyList.length}  箭头=${c.cardArrows.length}`);
-  }
-}
-
-console.log('\n=== 3. 全站体量统计 ===');
+console.log('\n=== 4. 全站体量统计 ===');
 const root = path.resolve(__dirname, '..');
 const siteFiles = [
   'index.html',

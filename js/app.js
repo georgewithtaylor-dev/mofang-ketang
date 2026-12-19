@@ -38,7 +38,6 @@
     lessonStageSlot: document.getElementById('lessonStageSlot'),
     stageBox: document.getElementById('stageBox'),
     introResetBtn: document.getElementById('introResetBtn'),
-    startStep1Btn: document.getElementById('startStep1Btn'),
     goIntroBtn: document.getElementById('goIntroBtn'),
     goIntroBtnRail: document.getElementById('goIntroBtnRail'),
     railTitle: document.getElementById('railTitle'),
@@ -71,9 +70,7 @@
     nextBtn: document.getElementById('nextBtn'),
     speedBtns: document.querySelectorAll('.speed-btn'),
     hintJumpBtn: document.getElementById('hintJumpBtn'),
-    hintJumpText: document.getElementById('hintJumpText'),
-    nextStageBtn: document.getElementById('nextStageBtn'),
-    nextStageText: document.getElementById('nextStageText')
+    hintJumpText: document.getElementById('hintJumpText')
   };
 
   var renderer = new Renderer3D(dom.cubeCanvas);
@@ -259,7 +256,6 @@
     renderer.setFaceLabelMode('all');
     renderer.setHeroHighlight(null);
     renderer.setPeekSide(null);
-    renderer.resetView({ yaw: 0.54, pitch: 0.44 });
     dom.doneToast.hidden = true;
 
     renderStepNav();
@@ -268,9 +264,8 @@
     requestAnimationFrame(function () { renderer.resize(); });
   }
 
-  function playIntroLetter(moveStr, groupIdx) {
+  function playIntroLetter(moveStr) {
     cancelPlayback();
-    var grp = Lessons.LETTER_GROUPS[groupIdx];
     appState.activeLetter = moveStr;
     renderIntroContent();
 
@@ -279,12 +274,13 @@
     renderer.setFaceLabelMode('all');
     renderer.setFocus(null, false);
     renderer.setHeroHighlight(null);
-    if (grp && grp.demoView) renderer.resetView(grp.demoView);
 
     updateMoveBannerForIntro(moveStr);
     var token = appState.runToken;
     animateSingleMove(moveStr, token, function () {
       if (token !== appState.runToken) return;
+      markLessonDone(0);
+      renderStepNav();
       updateMoveBannerForIntro(moveStr);
     }, true);
   }
@@ -412,20 +408,13 @@
     dom.nextCaseBtn.disabled = appState.caseIndex >= lesson.cases.length - 1;
   }
 
-  function updateHintAndNextButton() {
-    var lesson = currentLesson();
+  function updateHintBanner() {
     var c = currentCase();
     if (c.nextCaseId && c.nextHint) {
       dom.hintJumpText.textContent = c.nextHint;
       dom.hintJumpBtn.hidden = false;
     } else {
       dom.hintJumpBtn.hidden = true;
-    }
-
-    if (lesson.id < Lessons.LESSONS.length) {
-      dom.nextStageText.textContent = '✓ 这一步拼好了，去第 ' + (lesson.id + 1) + ' 步 →';
-    } else {
-      dom.nextStageText.textContent = '🎉 全部完成！再来庆祝一次';
     }
   }
 
@@ -461,11 +450,11 @@
 
     renderer.setFaceLabelMode('ufr');
     renderStepNav();
-    loadCase(appState.caseIndex, true);
+    loadCase(appState.caseIndex);
     requestAnimationFrame(function () { renderer.resize(); });
   }
 
-  function loadCase(caseIdx, resetCamera) {
+  function loadCase(caseIdx) {
     cancelPlayback();
     appState.caseIndex = caseIdx;
     appState.stepIndex = 0;
@@ -477,9 +466,6 @@
     renderer.setFaceLabelMode('ufr');
     renderer.setHeroHighlight(Lessons.getCaseFocusKeys(lesson, c), lesson.accent);
     renderer.setPeekSide(c.peekSide || lesson.peekSide || null);
-    if (resetCamera || c.hintView) {
-      renderer.resetView(c.hintView || lesson.defaultView);
-    }
 
     dom.caseBadge.textContent = '情况 ' + (caseIdx + 1) + ' / ' + lesson.cases.length;
     dom.caseHeading.textContent = c.title;
@@ -490,7 +476,7 @@
     renderStepBlocks();
     updateMoveBanner();
     updateControlsUI();
-    updateHintAndNextButton();
+    updateHintBanner();
   }
 
   function easeInOutCubic(t) {
@@ -547,7 +533,9 @@
       if (appState.stepIndex >= c.moveList.length) {
         appState.playing = false;
         updateControlsUI();
-        if (currentLesson().id === 8 && Engine.isSolved(appState.cubeState)) {
+        markLessonDone(currentLesson().id);
+        renderStepNav();
+        if (currentLesson().id === Lessons.LESSONS.length && Engine.isSolved(appState.cubeState)) {
           Sound.playCelebrate();
           renderer.burstConfetti();
           showToast('🏆 魔方全部还原啦！', 2800);
@@ -608,7 +596,7 @@
     var btn = e.target.closest('.letter-btn');
     if (!btn) return;
     Sound.playTap();
-    playIntroLetter(btn.getAttribute('data-demo-move'), parseInt(btn.getAttribute('data-group-idx'), 10));
+    playIntroLetter(btn.getAttribute('data-demo-move'));
   });
 
   dom.introResetBtn.addEventListener('click', function () {
@@ -617,15 +605,8 @@
     appState.activeLetter = null;
     appState.cubeState = Engine.createSolved();
     renderer.setState(appState.cubeState);
-    renderer.resetView({ yaw: 0.54, pitch: 0.44 });
     renderIntroContent();
     updateMoveBannerForIntro(null);
-  });
-
-  dom.startStep1Btn.addEventListener('click', function () {
-    markLessonDone(0);
-    Sound.playCaseDone();
-    loadLesson(1, 0);
   });
 
   dom.goIntroBtn.addEventListener('click', function () {
@@ -720,12 +701,7 @@
 
   dom.resetViewBtn.addEventListener('click', function () {
     Sound.playTap();
-    if (appState.lessonId === 0) {
-      renderer.resetView({ yaw: 0.54, pitch: 0.44 });
-      return;
-    }
-    var c = currentCase();
-    renderer.resetView(c.hintView || currentLesson().defaultView);
+    renderer.resetView({ yaw: 0.54, pitch: 0.46 });
   });
 
   dom.soundBtn.addEventListener('click', function () {
@@ -741,26 +717,9 @@
     if (!nextId) return;
     for (var i = 0; i < lesson.cases.length; i++) {
       if (lesson.cases[i].id === nextId) {
-        loadCase(i, false);
+        loadCase(i);
         break;
       }
-    }
-  });
-
-  dom.nextStageBtn.addEventListener('click', function () {
-    var lesson = currentLesson();
-    markLessonDone(lesson.id);
-    Sound.playCelebrate();
-    renderer.burstConfetti();
-    if (lesson.id < Lessons.LESSONS.length) {
-      showToast('⭐ 第 ' + lesson.id + ' 步过关！', 1100);
-      setTimeout(function () {
-        loadLesson(lesson.id + 1, 0);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }, 650);
-    } else {
-      renderStepNav();
-      showToast('🏆 你已经学会还原魔方啦！', 2800);
     }
   });
 

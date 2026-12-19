@@ -301,9 +301,8 @@ body {
 .letter-btn small { font-size: 12px; font-weight: 700; opacity: 0.85; }
 
 .intro-stage-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.intro-actions { display: flex; gap: 10px; align-items: stretch; }
-.reset-cube-btn { flex: 0 0 auto; min-width: 112px; }
-.intro-go-btn { flex: 1; }
+.intro-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.reset-cube-btn { flex: 0 0 auto; min-width: 132px; }
 
 /* ========== 第 1~8 步：横屏左单列+右3D，竖屏上单行+下3D ========== */
 .lesson-section {
@@ -809,21 +808,6 @@ body {
 }
 .hint-jump-btn:hover { background: #FEF3C7; }
 
-.next-stage-btn {
-  width: 100%;
-  min-height: 48px;
-  border: none;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #22C55E, #16A34A);
-  color: #FFFFFF;
-  font-size: 15.5px;
-  font-weight: 900;
-  cursor: pointer;
-  box-shadow: 0 7px 16px rgba(22, 163, 74, 0.30);
-}
-.next-stage-btn:hover { filter: brightness(1.04); }
-.next-stage-btn:active { transform: scale(0.98); }
-
 [hidden] { display: none !important; }
 
 /* ========== 竖屏 / 窄屏：目标与情况严格单行在上方，三维展示在下 ========== */
@@ -862,13 +846,14 @@ body {
 
   .goal-card,
   .case-card {
-    flex: 0 0 118px;
-    width: 118px;
+    flex: 0 0 120px;
+    width: 120px;
     scroll-snap-align: start;
     padding: 22px 5px 7px;
   }
 
-  .cube-thumb { max-width: 106px; }
+  .cube-thumb { max-width: 108px; }
+  .goal-card .cube-thumb { max-width: 106px; }
   .card-title { font-size: 12px; }
   .card-formula-pill { font-size: 9.5px; padding: 1px 5px; }
   .card-tag { display: none; }

@@ -335,27 +335,87 @@
     }
   }
 
-  // 底面 3D 映射托盘（仅用于第 2、3 步目标卡，一眼看到底面白十字或全白底面）
+  // 底面 3D 映射托盘（第 1、2 步目标卡专用）：动态计算屏幕下移量，严格位于魔方最底角下方 +12px，完全不被挡住
   function drawBottomMirror(ctx, state, project, opts) {
     var lineScale = opts.lineScale || 1;
-    var y = -2.35;
-    var halfBoard = 1.48;
-    var basePts = [
-      project([-halfBoard, y, -halfBoard]),
-      project([halfBoard, y, -halfBoard]),
-      project([halfBoard, y, halfBoard]),
-      project([-halfBoard, y, halfBoard])
+    var yBase = -1.5;
+    var halfBoard = 1.46;
+
+    // 1. 计算魔方 8 个外角投影后的最底端 Y 值
+    var cubeMaxY = -9999;
+    var cubeLeftCorner = null;
+    var cubeRightCorner = null;
+    for (var cx = -1; cx <= 1; cx += 2) {
+      for (var cy = -1; cy <= 1; cy += 2) {
+        for (var cz = -1; cz <= 1; cz += 2) {
+          var cpt = project([cx * 1.5, cy * 1.5, cz * 1.5]);
+          if (cpt.y > cubeMaxY) cubeMaxY = cpt.y;
+          if (cy === -1 && (!cubeLeftCorner || cpt.x < cubeLeftCorner.x)) cubeLeftCorner = cpt;
+          if (cy === -1 && (!cubeRightCorner || cpt.x > cubeRightCorner.x)) cubeRightCorner = cpt;
+        }
+      }
+    }
+
+    // 2. 用真实底面 y = -1.5 同比例投影计算托盘最顶端 Y 值，动态算出下移量 shiftY
+    var rawCorners = [
+      project([-halfBoard, yBase, -halfBoard]),
+      project([halfBoard, yBase, -halfBoard]),
+      project([halfBoard, yBase, halfBoard]),
+      project([-halfBoard, yBase, halfBoard])
     ];
+    var trayMinY = 9999;
+    for (var ri = 0; ri < 4; ri++) {
+      if (rawCorners[ri].y < trayMinY) trayMinY = rawCorners[ri].y;
+    }
+    var gap = Math.max(10, Math.round(13 * (opts.gapScale || 1)));
+    var shiftY = (cubeMaxY - trayMinY) + gap;
+
+    function shifted(pt3) {
+      var p = project(pt3);
+      return { x: p.x, y: p.y + shiftY, z: p.z };
+    }
+
+    var basePts = [
+      shifted([-halfBoard, yBase, -halfBoard]),
+      shifted([halfBoard, yBase, -halfBoard]),
+      shifted([halfBoard, yBase, halfBoard]),
+      shifted([-halfBoard, yBase, halfBoard])
+    ];
+
+    // 3. 轻柔虚线连接示意“底面往下拉出来看”
     ctx.save();
+    ctx.strokeStyle = 'rgba(100,116,139,0.45)';
+    ctx.lineWidth = Math.max(1, 1.3 * lineScale);
+    ctx.setLineDash([3, 3]);
+    var tLeft = basePts[0], tRight = basePts[2];
+    for (var ti = 0; ti < 4; ti++) {
+      if (basePts[ti].x < tLeft.x) tLeft = basePts[ti];
+      if (basePts[ti].x > tRight.x) tRight = basePts[ti];
+    }
+    if (cubeLeftCorner) {
+      ctx.beginPath();
+      ctx.moveTo(cubeLeftCorner.x, cubeLeftCorner.y);
+      ctx.lineTo(tLeft.x, tLeft.y);
+      ctx.stroke();
+    }
+    if (cubeRightCorner) {
+      ctx.beginPath();
+      ctx.moveTo(cubeRightCorner.x, cubeRightCorner.y);
+      ctx.lineTo(tRight.x, tRight.y);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // 4. 绘制底面托盘边框与 9 格贴纸
     drawRoundedPoly(ctx, basePts, 0.14);
     ctx.fillStyle = '#1E293B';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-    ctx.lineWidth = Math.max(1.2, 1.8 * lineScale);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = Math.max(1.2, 2.0 * lineScale);
     ctx.stroke();
 
     var pad = 0.39;
-    var lift = y + 0.02;
+    var lift = yBase + 0.01;
     for (var x = -1; x <= 1; x++) {
       for (var z = -1; z <= 1; z++) {
         var cb = Engine.getCubie(state, x, -1, z);
@@ -365,21 +425,30 @@
           hl = !!opts.focusFn(cb, 'D', col);
         }
         var tPts = [
-          project([x - pad, lift, z - pad]),
-          project([x + pad, lift, z - pad]),
-          project([x + pad, lift, z + pad]),
-          project([x - pad, lift, z + pad])
+          shifted([x - pad, lift, z - pad]),
+          shifted([x + pad, lift, z - pad]),
+          shifted([x + pad, lift, z + pad]),
+          shifted([x - pad, lift, z + pad])
         ];
         drawRoundedPoly(ctx, tPts, 0.22);
         ctx.fillStyle = hl ? (Engine.COLORS[col] || '#CBD5E1') : '#CBD5E1';
         ctx.fill();
         if (hl && col === 'W') {
           ctx.strokeStyle = '#94A3B8';
-          ctx.lineWidth = Math.max(0.7, 1.0 * lineScale);
+          ctx.lineWidth = Math.max(0.8, 1.1 * lineScale);
           ctx.stroke();
         }
       }
     }
+
+    // 左侧小角标提示这是底面
+    var lblY = (cubeMaxY + basePts[0].y + basePts[2].y) / 3;
+    var lblX = Math.max(24, tLeft.x - 16);
+    ctx.fillStyle = 'rgba(30,41,59,0.72)';
+    ctx.font = '800 ' + Math.max(9.5, 11 * lineScale) + 'px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('底面', lblX + 10, lblY + 14);
     ctx.restore();
   }
 
@@ -471,21 +540,6 @@
     };
   }
 
-  function sampleArc3DPts(spec, project) {
-    var f = spec.from, c = spec.ctrl, t = spec.to;
-    var pts = [];
-    var segs = 20;
-    for (var i = 0; i <= segs; i++) {
-      var u = i / segs;
-      var iu = 1 - u;
-      var px = iu * iu * f[0] + 2 * iu * u * c[0] + u * u * t[0];
-      var py = iu * iu * f[1] + 2 * iu * u * c[1] + u * u * t[1];
-      var pz = iu * iu * f[2] + 2 * iu * u * c[2] + u * u * t[2];
-      pts.push(project([px, py, pz]));
-    }
-    return pts;
-  }
-
   // 核心无状态 3D 场景绘制函数（同时驱动主画布与离屏缩略图）
   function renderScene(ctx, width, height, opts) {
     var state = opts.state;
@@ -560,19 +614,14 @@
       drawPeekSideStrips(ctx, state, project, opts.peekSide, !!opts.goalAllEyes, lineScale);
     }
 
-    // 3D 箭头组（支持单步转动引导箭头或情况卡上的多箭头）
+    // 3D 引导箭头（仅主 3D 动画当前转动步骤使用）
     var arrows = opts.arrows || [];
     for (var ai = 0; ai < arrows.length; ai++) {
       var a = arrows[ai];
-      if (!a) continue;
-      if (a.type === 'move') {
-        var mvData = sampleMoveArrowPts(a.move, project);
-        if (mvData) {
-          drawArrowPolyline(ctx, mvData.pts, a.color || mvData.defaultColor, lineScale * (a.scale || 1), a.badge || mvData.defaultBadge);
-        }
-      } else if (a.type === 'arc3d') {
-        var arcPts = sampleArc3DPts(a, project);
-        drawArrowPolyline(ctx, arcPts, a.color || '#EF4444', lineScale * (a.scale || 1), a.badge || null);
+      if (!a || a.type !== 'move') continue;
+      var mvData = sampleMoveArrowPts(a.move, project);
+      if (mvData) {
+        drawArrowPolyline(ctx, mvData.pts, a.color || mvData.defaultColor, lineScale * (a.scale || 1), a.badge || mvData.defaultBadge);
       }
     }
 
@@ -614,9 +663,9 @@
     this.peekSide = null;
 
     this.yaw = 0.54;
-    this.pitch = 0.44;
-    this.targetYaw = 0.54;
-    this.targetPitch = 0.44;
+    this.pitch = 0.46;
+    this.targetYaw = null;
+    this.targetPitch = null;
     this.camDist = 9.0;
 
     this.dragging = false;
@@ -885,8 +934,8 @@
     var ctx = thumbCanvas.getContext('2d');
     ctx.clearRect(0, 0, w, h);
 
-    var focalScale = opts.bottomMirror ? 1.08 : (opts.peekSide ? 1.16 : 1.24);
-    var centerYRatio = opts.bottomMirror ? 0.37 : (opts.peekSide ? 0.54 : 0.50);
+    var focalScale = opts.bottomMirror ? 0.90 : (opts.peekSide ? 1.16 : 1.24);
+    var centerYRatio = opts.bottomMirror ? 0.29 : (opts.peekSide ? 0.54 : 0.50);
 
     renderScene(ctx, w, h, {
       state: opts.state,
