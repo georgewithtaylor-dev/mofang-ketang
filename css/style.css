@@ -808,27 +808,37 @@ body {
 }
 
 .hint-jump-btn {
-  flex: 1 1 200px;
-  border: 2px dashed #F59E0B;
-  background: #FFFBEB;
-  color: #B45309;
+  flex: 1 1 230px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  border: 2.5px dashed #F59E0B;
+  background: #FFFFFF;
+  color: #475569;
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
   padding: 10px 12px;
   border-radius: 14px;
   cursor: pointer;
   text-align: center;
   line-height: 1.35;
+  transition: background 0.15s ease, transform 0.12s ease;
 }
-.hint-jump-btn:hover { background: #FEF3C7; }
+.hint-jump-btn:hover { background: #FFFBEB; transform: translateY(-1px); }
 
 .hint-emphasis {
+  display: inline-block;
+  font-size: 16.5px;
   font-weight: 900;
-  color: #C2410C;
-  background: #FEF08A;
-  padding: 1px 6px;
-  border-radius: 6px;
-  margin-right: 1px;
+  color: #FFFFFF;
+  background: #DC2626;
+  padding: 3px 11px;
+  border-radius: 9px;
+  letter-spacing: 0.4px;
+  line-height: 1.25;
+  box-shadow: 0 3px 8px rgba(220, 38, 38, 0.28);
 }
 
 [hidden] { display: none !important; }

@@ -429,9 +429,9 @@
       if (idx < 0) continue;
       var jumpText = '跳转情况' + (idx + 1);
       var inner = item.prefix
-        ? ('<strong class="hint-emphasis">' + item.prefix + '</strong>，' + jumpText)
-        : jumpText;
-      html += '<button type="button" class="hint-jump-btn" data-target-case="' + idx + '">' + inner + ' <span aria-hidden="true">→</span></button>';
+        ? ('<strong class="hint-emphasis">' + item.prefix + '</strong><span>，' + jumpText + '</span>')
+        : ('<span>' + jumpText + '</span>');
+      html += '<button type="button" class="hint-jump-btn" data-target-case="' + idx + '">' + inner + '<span aria-hidden="true">→</span></button>';
     }
     dom.hintJumps.innerHTML = html;
     dom.hintJumps.hidden = !html;
